@@ -36,8 +36,8 @@ EOF
 
 print_catalog() {
   cat <<'EOF'
-Curated Computer Engineering Models (sized for 20 GB RAM, CPU-only, 200 GB disk)
-================================================================================
+Curated Computer Engineering Models (sized for a 20 GB RAM laptop, CPU-only by default)
+=======================================================================================
 
 DEFAULT STACK (installed automatically):
   qwen3.5:9b             ~6.6 GB   General CE tutor, multimodal, strong coding & reasoning
@@ -70,7 +70,7 @@ EOF
 build_tutors() {
   local base_model="${1:-}"
   if [ -z "$base_model" ] && [ -f "${ROOT_DIR}/.env" ]; then
-    base_model="$(awk -F= '/^DEFAULT_MODEL=/{print $2}' "${ROOT_DIR}/.env" | tail -n1)"
+    base_model="$(awk -F= '/^DEFAULT_MODEL=/{print $2}' "${ROOT_DIR}/.env" | tr -d '\r' | tail -n1)"
   fi
   base_model="${base_model:-qwen3.5:9b}"
 

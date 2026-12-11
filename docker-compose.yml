@@ -10,7 +10,7 @@ services:
       - ollama-data:/root/.ollama
       - ./modelfiles:/modelfiles:ro
     environment:
-      # Tuned for a 20 GB RAM, CPU-only Linux laptop
+      # Tuned for a 20 GB RAM laptop (CPU-only by default)
       - OLLAMA_HOST=0.0.0.0:11434
       - OLLAMA_MAX_LOADED_MODELS=${OLLAMA_MAX_LOADED_MODELS:-2}
       - OLLAMA_NUM_PARALLEL=${OLLAMA_NUM_PARALLEL:-1}
@@ -62,7 +62,7 @@ services:
       - searxng-cache:/var/cache/searxng
     environment:
       - SEARXNG_BASE_URL=http://searxng:8080/
-      - SEARXNG_SECRET=${SEARXNG_SECRET:?Run ./scripts/setup.sh or set SEARXNG_SECRET in .env}
+      - SEARXNG_SECRET=${SEARXNG_SECRET:?Run ./scripts/setup.sh or .\scripts\setup.ps1, or set SEARXNG_SECRET in .env}
     mem_limit: 512m
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:8080/healthz"]
@@ -97,7 +97,7 @@ services:
     environment:
       - WEBUI_NAME=Local Learning AI
       - WEBUI_AUTH=${WEBUI_AUTH:-false}
-      - WEBUI_SECRET_KEY=${WEBUI_SECRET_KEY:?Run ./scripts/setup.sh or set WEBUI_SECRET_KEY in .env}
+      - WEBUI_SECRET_KEY=${WEBUI_SECRET_KEY:?Run ./scripts/setup.sh or .\scripts\setup.ps1, or set WEBUI_SECRET_KEY in .env}
       - OLLAMA_BASE_URL=http://ollama:11434
       - DEFAULT_MODELS=${DEFAULT_MODEL:-qwen3.5:9b}
       - ENABLE_PERSISTENT_CONFIG=true

@@ -1,0 +1,188 @@
+param(
+    [Parameter(Position = 0)]
+    [string]$Command = "help",
+
+    [Parameter(Position = 1, ValueFromRemainingArguments = $true)]
+    [string[]]$Rest
+)
+
+Set-StrictMode -Version Latest
+$ErrorActionPreference = "Stop"
+
+$RootDir = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
+
+function Assert-OllamaRunning {
+    $runningServices = @(& docker compose ps --status running --services 2>$null)
+    if ($LASTEXITCODE -ne 0 -or -not ($runningServices -contains "ollama")) {
+        Write-Error @"
+Ollama container is not running. Start the stack first with:
+  docker compose up -d
+"@
+        exit 1
+    }
+}
+
+function Show-Usage {
+    @'
+Usage: .\scripts\manage-models.ps1 <command> [args...]
+
+Commands:
+  catalog                      Show recommended Computer Engineering models for 20 GB RAM
+  list                         List currently installed Ollama models
+  ps                           Show models currently loaded in RAM
+  install <model> [model...]   Download one or more models from the Ollama library
+  install-ce-pack              Install curated CE coding + reasoning pack (qwen2.5-coder:7b, deepseek-r1:8b)
+  remove <model>               Remove an installed model to free disk space
+  build-tutors [base_model]    Create or rebuild Python, K8s/Linux, and PowerShell tutor profiles
+
+Examples:
+  .\scripts\manage-models.ps1 catalog
+  .\scripts\manage-models.ps1 install qwen2.5-coder:7b
+  .\scripts\manage-models.ps1 install-ce-pack
+  .\scripts\manage-models.ps1 build-tutors qwen2.5-coder:7b
+  .\scripts\manage-models.ps1 remove deepseek-r1:8b
+'@ | Write-Host
+}
+
+function Show-Catalog {
+    @'
+Curated Computer Engineering Models (sized for a 20 GB RAM laptop, CPU-only by default)
+=======================================================================================
+
+DEFAULT STACK (installed automatically):
+  qwen3.5:9b             ~6.6 GB   General CE tutor, multimodal, strong coding & reasoning
+  nomic-embed-text       ~0.3 GB   Fast local embedding model for PDF/document RAG
+
+CODING & DEVOPS (Python, Kubernetes, Linux OS, PowerShell, Bash):
+  qwen2.5-coder:7b       ~4.7 GB   Fast, accurate coding specialist (best CPU speed/quality ratio)
+  qwen2.5-coder:14b      ~9.0 GB   Stronger code generation/refactoring (slower on CPU; fits in 20 GB RAM)
+
+DEEP REASONING (Algorithms, OS internals, Networking, Debugging):
+  deepseek-r1:8b         ~4.9 GB   Step-by-step chain-of-thought reasoning for hard problems
+  deepseek-r1:14b        ~9.0 GB   Deeper reasoning model (slower on CPU)
+
+ALTERNATIVE GENERAL / RAG MODELS:
+  llama3.1:8b            ~4.9 GB   Well-rounded general tutor & technical writer
+  bge-m3                 ~1.2 GB   Multilingual / high-accuracy RAG embedding model
+
+CUSTOM SUBJECT TUTOR PROFILES (~0 extra disk space; layered via Modelfiles):
+  ce-python-tutor                  Python programming, testing, data structures
+  ce-k8s-linux-tutor               Linux OS internals, bash, containers, Kubernetes
+  ce-powershell-tutor              PowerShell 7+ & Windows PowerShell automation
+
+Install any model with:
+  .\scripts\manage-models.ps1 install <model-name>
+Or install the recommended coding + reasoning add-on pack:
+  .\scripts\manage-models.ps1 install-ce-pack
+'@ | Write-Host
+}
+
+function Invoke-BuildTutors {
+    param([string]$BaseModel)
+
+    if ([string]::IsNullOrWhiteSpace($BaseModel)) {
+        $envFile = Join-Path $RootDir ".env"
+        if (Test-Path $envFile) {
+            foreach ($line in [System.IO.File]::ReadAllLines($envFile)) {
+                if ($line.StartsWith("DEFAULT_MODEL=")) {
+                    $candidate = $line.Substring("DEFAULT_MODEL=".Length).Trim()
+                    if (-not [string]::IsNullOrWhiteSpace($candidate)) {
+                        $BaseModel = $candidate
+                    }
+                }
+            }
+        }
+    }
+    if ([string]::IsNullOrWhiteSpace($BaseModel)) {
+        $BaseModel = "qwen3.5:9b"
+    }
+
+    Assert-OllamaRunning
+
+    Write-Host "==> Ensuring base model '$BaseModel' is available..."
+    & docker compose exec -T ollama ollama pull $BaseModel
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+    $tutors = @(
+        @{ Name = "ce-python-tutor"; Path = "/modelfiles/python-tutor.Modelfile" },
+        @{ Name = "ce-k8s-linux-tutor"; Path = "/modelfiles/k8s-linux-tutor.Modelfile" },
+        @{ Name = "ce-powershell-tutor"; Path = "/modelfiles/powershell-tutor.Modelfile" }
+    )
+
+    foreach ($tutor in $tutors) {
+        $name = $tutor.Name
+        $path = $tutor.Path
+        Write-Host "==> Building tutor profile '$name' from '$BaseModel'..."
+        $cmd = "sed 's|^FROM .*|FROM $BaseModel|' '$path' > /tmp/$name.Modelfile && ollama create '$name' -f /tmp/$name.Modelfile && rm -f /tmp/$name.Modelfile"
+        & docker compose exec -T ollama sh -c $cmd
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    }
+
+    Write-Host "==> Done. Tutor profiles are now available in Open WebUI's model selector."
+}
+
+Push-Location $RootDir
+try {
+    switch ($Command.ToLowerInvariant()) {
+        "catalog" {
+            Show-Catalog
+        }
+        "list" {
+            Assert-OllamaRunning
+            & docker compose exec -T ollama ollama list
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        }
+        "ps" {
+            Assert-OllamaRunning
+            & docker compose exec -T ollama ollama ps
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        }
+        "install" {
+            if ($null -eq $Rest -or $Rest.Count -lt 1) {
+                Write-Error "Specify at least one model name (e.g., qwen2.5-coder:7b)."
+                exit 1
+            }
+            Assert-OllamaRunning
+            foreach ($model in $Rest) {
+                Write-Host "==> Pulling $model..."
+                & docker compose exec -T ollama ollama pull $model
+                if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            }
+        }
+        "install-ce-pack" {
+            Assert-OllamaRunning
+            foreach ($model in @("qwen2.5-coder:7b", "deepseek-r1:8b")) {
+                Write-Host "==> Pulling $model..."
+                & docker compose exec -T ollama ollama pull $model
+                if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            }
+            Write-Host "==> Computer Engineering add-on pack installed!"
+            & docker compose exec -T ollama ollama list
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        }
+        { $_ -eq "remove" -or $_ -eq "rm" } {
+            if ($null -eq $Rest -or $Rest.Count -ne 1) {
+                Write-Error "Specify exactly one model name to remove."
+                exit 1
+            }
+            Assert-OllamaRunning
+            & docker compose exec -T ollama ollama rm $Rest[0]
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        }
+        "build-tutors" {
+            $base = if ($null -ne $Rest -and $Rest.Count -ge 1) { $Rest[0] } else { "" }
+            Invoke-BuildTutors -BaseModel $base
+        }
+        { $_ -eq "help" -or $_ -eq "-h" -or $_ -eq "--help" } {
+            Show-Usage
+        }
+        default {
+            Write-Error "Unknown command: $Command"
+            Show-Usage
+            exit 1
+        }
+    }
+}
+finally {
+    Pop-Location
+}
