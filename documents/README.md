@@ -1,12 +1,12 @@
 # Local Study Documents
 
-Store your textbooks, lecture slides, cheat sheets, Kubernetes manifests, Python scripts, or Linux/PowerShell notes here.
+Store your textbooks, lecture slides, cheat sheets, Kubernetes manifests, Ansible playbooks, Terraform configs, Python scripts, or Linux/PowerShell/Git/PKI notes here.
 
 ## How to Use Local Files with Open WebUI
 
 1. **Persistent Knowledge Bases (Recommended for courses/textbooks):**
    - Open `http://127.0.0.1:3000`.
-   - Go to **Workspace -> Knowledge** and click **+** to create a collection (for example: `Linux OS`, `Kubernetes`, `Python`, or `PowerShell`).
+   - Go to **Workspace -> Knowledge** and click **+** to create a collection (for example: `Linux OS`, `Kubernetes`, `Python`, `PowerShell`, `Ansible`, `Terraform`, `Git`, or `Cryptography & PKI`).
    - Upload your PDFs, Markdown files, text notes, or code files from this folder.
    - In any chat, type `#` followed by the Knowledge collection name to query those documents using local RAG (`nomic-embed-text`).
 

@@ -33,7 +33,7 @@ Commands:
   install <model> [model...]   Download one or more models from the Ollama library
   install-ce-pack              Install curated CE coding + reasoning pack (qwen2.5-coder:7b, deepseek-r1:8b)
   remove <model>               Remove an installed model to free disk space
-  build-tutors [base_model]    Create or rebuild Python, K8s/Linux, and PowerShell tutor profiles
+  build-tutors [base_model]    Create or rebuild all subject tutor profiles (Python, K8s/Linux, PowerShell, Ansible, Terraform, Git, Crypto/PKI)
 
 Examples:
   .\scripts\manage-models.ps1 catalog
@@ -53,7 +53,7 @@ DEFAULT STACK (installed automatically):
   qwen3.5:9b             ~6.6 GB   General CE tutor, multimodal, strong coding & reasoning
   nomic-embed-text       ~0.3 GB   Fast local embedding model for PDF/document RAG
 
-CODING & DEVOPS (Python, Kubernetes, Linux OS, PowerShell, Bash):
+CODING & DEVOPS (Python, Kubernetes, Linux OS, PowerShell, Bash, Ansible, Terraform, Git):
   qwen2.5-coder:7b       ~4.7 GB   Fast, accurate coding specialist (best CPU speed/quality ratio)
   qwen2.5-coder:14b      ~9.0 GB   Stronger code generation/refactoring (slower on CPU; fits in 20 GB RAM)
 
@@ -69,6 +69,10 @@ CUSTOM SUBJECT TUTOR PROFILES (~0 extra disk space; layered via Modelfiles):
   ce-python-tutor                  Python programming, testing, data structures
   ce-k8s-linux-tutor               Linux OS internals, bash, containers, Kubernetes
   ce-powershell-tutor              PowerShell 7+ & Windows PowerShell automation
+  ce-ansible-tutor                 Ansible playbooks, roles, inventories, Vault, automation
+  ce-terraform-tutor               Terraform/OpenTofu HCL, state, modules, IaC workflows
+  ce-git-tutor                     Git internals, branching, rebasing, conflict recovery
+  ce-crypto-pki-tutor              Encryption, cryptography essentials, X.509, TLS, PKI
 
 Install any model with:
   .\scripts\manage-models.ps1 install <model-name>
@@ -106,7 +110,11 @@ function Invoke-BuildTutors {
     $tutors = @(
         @{ Name = "ce-python-tutor"; Path = "/modelfiles/python-tutor.Modelfile" },
         @{ Name = "ce-k8s-linux-tutor"; Path = "/modelfiles/k8s-linux-tutor.Modelfile" },
-        @{ Name = "ce-powershell-tutor"; Path = "/modelfiles/powershell-tutor.Modelfile" }
+        @{ Name = "ce-powershell-tutor"; Path = "/modelfiles/powershell-tutor.Modelfile" },
+        @{ Name = "ce-ansible-tutor"; Path = "/modelfiles/ansible-tutor.Modelfile" },
+        @{ Name = "ce-terraform-tutor"; Path = "/modelfiles/terraform-tutor.Modelfile" },
+        @{ Name = "ce-git-tutor"; Path = "/modelfiles/git-tutor.Modelfile" },
+        @{ Name = "ce-crypto-pki-tutor"; Path = "/modelfiles/crypto-pki-tutor.Modelfile" }
     )
 
     foreach ($tutor in $tutors) {
