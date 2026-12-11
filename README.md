@@ -222,6 +222,7 @@ local-learning-ai/
 ├── docker-compose.yml              # Ollama, ollama-init, SearXNG, and Open WebUI services
 ├── .env.example                    # Configurable ports, models, RAM limits, and RAG settings
 ├── .gitattributes                  # Enforces LF line endings for container-mounted scripts/configs
+├── TROUBLESHOOTING.md              # Step-by-step troubleshooting, debugging, and reset guide
 ├── config/
 │   └── searxng/
 │       └── settings.yml            # Private SearXNG config (JSON API enabled, limiter off)
@@ -274,3 +275,36 @@ If you want to fine-tune CPU thread usage, check your physical CPU core count an
 - **macOS:** `sysctl -n hw.physicalcpu`
 - **Windows (PowerShell):** `(Get-CimInstance Win32_Processor).NumberOfCores`
 - **Linux:** `lscpu | grep "Core(s) per socket"`
+
+---
+
+## Troubleshooting & Debugging
+
+For full diagnostic workflows, debug logging, layer-by-layer checks, and volume reset procedures, see the **[Troubleshooting & Debugging Guide](./TROUBLESHOOTING.md)**.
+
+### Quick Diagnostics
+
+```bash
+# Check container states and healthchecks (ollama-init should show Exited (0) once done)
+docker compose ps -a
+
+# Check if any container was OOM-killed (ExitCode=137 / OOMKilled=true)
+docker inspect local-ai-ollama local-ai-open-webui local-ai-searxng \
+  --format '{{.Name}}: Status={{.State.Status}} ExitCode={{.State.ExitCode}} OOMKilled={{.State.OOMKilled}}'
+
+# Verify Open WebUI -> Ollama and Open WebUI -> SearXNG connectivity on ai-net
+docker compose exec open-webui curl -sf http://ollama:11434/api/tags
+docker compose exec open-webui curl -sf http://searxng:8080/healthz
+```
+
+### Quick Symptom Reference
+
+| Symptom | Likely Cause | First Step |
+| --- | --- | --- |
+| `SEARXNG_SECRET` / `WEBUI_SECRET_KEY` missing on `docker compose up` | `.env` was not initialized | Run `./scripts/setup.sh` (macOS/Linux) or `.\scripts\setup.ps1` (Windows) |
+| Model dropdown is empty after first startup | `ollama-init` is still pulling default models | Run `docker compose logs -f ollama-init` until `Initialization complete` |
+| Ollama restarts or exits with code `137` (`OOMKilled=true`) | Docker VM RAM < 12 GB or model + KV cache exceeded `OLLAMA_MEM_LIMIT` | Allocate 12–16 GB RAM to Docker/WSL 2, lower `OLLAMA_CONTEXT_LENGTH`, or use a 7B–9B model |
+| `.env` changes for Open WebUI do not apply after first boot | `ENABLE_PERSISTENT_CONFIG=true` stores settings in Open WebUI's DB | Change settings in **Admin Panel -> Settings** (or reset `local-learning-ai-open-webui-data`) |
+| Web Search returns empty results or `403` | Web Search toggle is off, offline mode, or `settings.yml` JSON format/limiter misconfigured | Test `curl` against `http://searxng:8080/search?q=test&format=json` from `open-webui` |
+| Document upload / RAG fails | `nomic-embed-text` is missing or Ollama hit memory limits | Run `docker compose exec ollama ollama list` and verify `nomic-embed-text` is installed |
+| `port is already allocated` (`3000` or `11434`) | Host Ollama or another local app already binds that port | Update `WEBUI_PORT` or `OLLAMA_PORT` in `.env` and run `docker compose up -d` |
