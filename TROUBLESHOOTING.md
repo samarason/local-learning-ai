@@ -255,7 +255,7 @@ docker compose config
 ### 3. Out-of-Memory (OOM), Exit Code 137 & Slow Inference
 
 #### Ollama crashes mid-response, restarts, or logs `signal: killed` / `ExitCode=137`
-- **Cause:** Either the Docker VM (macOS/Windows) has less than 12 GB RAM allocated, or the active model + KV cache + embedding model exceeded `OLLAMA_MEM_LIMIT` (default `14g`).
+- **Cause:** Either the Docker VM (macOS/Windows) has less than 12 GB RAM allocated, or the active model + KV cache + embedding model exceeded `OLLAMA_MEM_LIMIT` (default `13g`).
 - **Fix:**
   1. **Check Docker VM memory allocation (macOS & Windows):**
      - **macOS:** Docker Desktop -> **Settings -> Resources -> Memory** -> set to **12–16 GB** -> **Apply & restart**.
@@ -271,7 +271,7 @@ docker compose config
 - **Causes & checks:**
   1. **Cold model load:** The first prompt after `OLLAMA_KEEP_ALIVE=15m` expires reloads the model weights from disk into RAM (taking several seconds).
   2. **Docker CPU core limit (macOS / Windows):** Check `docker stats` while generating. If CPU usage caps well below your physical cores, increase CPU cores in Docker Desktop / OrbStack settings.
-  3. **Thread count tuning:** Set `OLLAMA_NUM_THREADS` in `.env` to your **physical** CPU core count (not hyperthreaded/logical count), then run `docker compose up -d`:
+  3. **Thread count tuning:** Ollama auto-detects physical CPU cores. To cap threads manually for a model, check your physical core count and set `num_thread` in Open WebUI (**Chat Controls -> Advanced Params -> `num_thread`**) or add `PARAMETER num_thread <N>` to `modelfiles/*.Modelfile` and rebuild tutors:
      - **macOS:** `sysctl -n hw.physicalcpu`
      - **Windows (PowerShell):** `(Get-CimInstance Win32_Processor).NumberOfCores`
      - **Linux:** `lscpu | grep "Core(s) per socket"`
@@ -281,6 +281,37 @@ docker compose config
 
 ### 4. Open WebUI Access, Connections & Persistent Settings
 
+#### New chat hangs and never returns a response (especially on CPU-only Linux)
+- **Common causes:**
+  1. **GPU-only Ollama flags on CPU:** Setting `OLLAMA_FLASH_ATTENTION=1` and `OLLAMA_KV_CACHE_TYPE=q8_0` on CPU-only Linux can stall `qwen3.5:9b` during KV cache allocation or prompt evaluation with zero tokens streamed.
+  2. **Background task queue lockup (`OLLAMA_NUM_PARALLEL=1`):** When Open WebUI's auto title, tag, follow-up, or autocomplete generation tasks are enabled, a new chat queues multiple heavy requests against the same 9B reasoning model on a single-slot Ollama queue.
+  3. **Short HTTP / model-load timeouts:** Open WebUI's default `AIOHTTP_CLIENT_TIMEOUT` (`300s`) can expire before a cold-loaded CPU 9B thinking model finishes its reasoning phase and starts streaming.
+  4. **Tight Open WebUI container memory limit:** On Linux, `WEBUI_MEM_LIMIT=2g` can cause cgroup throttling or silent OOM kills (`ExitCode=137`) on `open-webui:main`, leaving the browser spinner stuck indefinitely.
+- **Fix (for existing `.env` files created before the fix):**
+  1. Ensure your `.env` contains the CPU-safe defaults from `.env.example`:
+     ```env
+     OLLAMA_FLASH_ATTENTION=0
+     OLLAMA_KV_CACHE_TYPE=f16
+     OLLAMA_LOAD_TIMEOUT=10m
+     OLLAMA_MEM_LIMIT=13g
+     WEBUI_MEM_LIMIT=3g
+     ENABLE_PERSISTENT_CONFIG=false
+     AIOHTTP_CLIENT_TIMEOUT=1200
+     AIOHTTP_CLIENT_TIMEOUT_MODEL_LIST=30
+     ENABLE_TITLE_GENERATION=false
+     ENABLE_TAGS_GENERATION=false
+     ENABLE_FOLLOW_UP_GENERATION=false
+     ENABLE_AUTOCOMPLETE_GENERATION=false
+     ```
+  2. Recreate the containers so the updated environment and memory caps take effect:
+     ```bash
+     docker compose up -d --force-recreate ollama open-webui
+     ```
+  3. Verify Ollama responds directly first, then test a new chat in Open WebUI:
+     ```bash
+     docker compose exec ollama ollama run qwen3.5:9b "Reply with OK only."
+     ```
+
 #### `http://127.0.0.1:3000` is unreachable or refuses connection
 - **Checks:**
   1. Confirm the port in `.env` (`WEBUI_PORT`, default `3000`).
@@ -288,11 +319,9 @@ docker compose config
   3. On first boot, Open WebUI runs database migrations and takes ~15–45 seconds before listening. Watch `docker compose logs -f open-webui` until Uvicorn reports it is listening on port `8080`.
   4. Note that ports are intentionally bound to `127.0.0.1` only — accessing via your laptop's LAN IP or from another device will fail by design.
 
-#### Changes in `.env` (models, RAG settings, web search count, auth) do not take effect in Open WebUI
-- **Cause:** `docker-compose.yml` sets `ENABLE_PERSISTENT_CONFIG=true`. After Open WebUI's first boot, many settings (`DEFAULT_MODELS`, `RAG_CHUNK_SIZE`, `RAG_CHUNK_OVERLAP`, `RAG_TOP_K`, `WEB_SEARCH_RESULT_COUNT`, `SEARXNG_QUERY_URL`, `OLLAMA_BASE_URL`) are stored in Open WebUI's database (`open-webui-data` volume) and take precedence over `.env` variables. Similarly, `WEBUI_AUTH=false` only takes effect on first boot before any user accounts exist.
-- **Fix:**
-  - Update those settings directly in Open WebUI under **Admin Panel -> Settings** (recommended, keeps your chats and Knowledge Bases).
-  - Or, if you want `.env` values to apply cleanly from scratch, reset only the Open WebUI volume as shown in [Recovery & Clean Reset](#recovery--clean-reset) (this preserves your downloaded Ollama models).
+#### Changes in `.env` (or Admin Panel UI settings) do not persist as expected
+- **Behavior:** By default, `docker-compose.yml` sets `ENABLE_PERSISTENT_CONFIG=false`, which means `.env` and `docker-compose.yml` act as the source of truth on container startup (while **chats, users, and Knowledge Bases are always preserved** in `local-learning-ai-open-webui-data`).
+- If you prefer Admin Panel UI changes to persist across restarts instead of `.env`, set `ENABLE_PERSISTENT_CONFIG=true` in `.env` and recreate `open-webui`. Note that with `ENABLE_PERSISTENT_CONFIG=true`, subsequent `.env` edits for `DEFAULT_MODELS`, RAG settings, Web Search settings, and background task toggles are ignored in favor of the database values. Similarly, `WEBUI_AUTH=false` only applies on first boot before any user accounts exist.
 
 #### Open WebUI shows `Connection Error` or cannot list Ollama models
 - **Diagnose:**
@@ -354,7 +383,7 @@ docker compose config
 - **Checks:**
   1. Make sure the Knowledge Base is explicitly attached to the current message via `#<collection-name>`.
   2. Check whether the PDF is a **scanned image** (try highlighting/copying text in a PDF viewer). Image-only PDFs have no extractable text unless OCR'd first.
-  3. Adjust chunking and retrieval count (`RAG_CHUNK_SIZE`, `RAG_CHUNK_OVERLAP`, `RAG_TOP_K`) in Open WebUI under **Admin Panel -> Settings -> Documents** (since `ENABLE_PERSISTENT_CONFIG=true`).
+  3. Adjust chunking and retrieval count (`RAG_CHUNK_SIZE`, `RAG_CHUNK_OVERLAP`, `RAG_TOP_K`) in `.env` (or in Open WebUI under **Admin Panel -> Settings -> Documents** if you set `ENABLE_PERSISTENT_CONFIG=true`).
 
 ---
 

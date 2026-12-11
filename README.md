@@ -17,18 +17,18 @@ A self-hosted, privacy-first local AI learning stack built on **Docker Compose**
 
 | Component | RAM Usage (Typical / Cap) | Disk Usage (Approx.) | Purpose |
 | --- | --- | --- | --- |
-| `ollama` | ~7–9 GB active / `14g` cap | ~6.9 GB default models | LLM inference (`qwen3.5:9b`) + embeddings (`nomic-embed-text`) |
-| `open-webui` | ~0.6–1.0 GB / `2g` cap | ~3–4 GB image + DB | Chat UI, Knowledge Bases, Web RAG |
+| `ollama` | ~7–9 GB active / `13g` cap | ~6.9 GB default models | LLM inference (`qwen3.5:9b`) + embeddings (`nomic-embed-text`) |
+| `open-webui` | ~0.8–1.5 GB / `3g` cap | ~3–4 GB image + DB | Chat UI, Knowledge Bases, Web RAG |
 | `searxng` | ~150 MB / `512m` cap | ~300 MB image | Private metasearch engine for web lookup |
-| **Total (Default)** | **~8–10 GB active** | **~11–13 GB** | Leaves ~10 GB RAM for your OS, browser, IDE, & labs |
+| **Total (Default)** | **~8–11 GB active** | **~11–13 GB** | Leaves ~9–10 GB RAM for your OS, browser, IDE, & labs |
 
 > **Disk Space Guidance:** Plan for ~15–20 GB of free disk space for the default stack and Docker images, plus ~5–9 GB for each optional add-on model you choose to install.
 
-Memory optimizations enabled by default in `.env.example` / `docker-compose.yml`:
-- `OLLAMA_FLASH_ATTENTION=1` and `OLLAMA_KV_CACHE_TYPE=q8_0` reduce context RAM footprint.
+Memory & stability optimizations enabled by default in `.env.example` / `docker-compose.yml`:
+- `OLLAMA_FLASH_ATTENTION=0` and `OLLAMA_KV_CACHE_TYPE=f16` use CPU-safe defaults (avoiding CPU-only Flash Attention / quantized KV cache hangs on `qwen3.5:9b`; GPU users can opt into `1` and `q8_0` in `.env`).
 - `OLLAMA_MAX_LOADED_MODELS=2` keeps your active LLM + `nomic-embed-text` loaded without overflowing RAM when switching models.
-- `OLLAMA_NUM_PARALLEL=1` maximizes CPU throughput and prevents RAM spikes.
-- `OLLAMA_KEEP_ALIVE=15m` automatically frees laptop RAM after 15 minutes of inactivity.
+- `OLLAMA_NUM_PARALLEL=1` maximizes CPU throughput and prevents RAM spikes, paired with Open WebUI background tasks (`ENABLE_TITLE_GENERATION`, `ENABLE_TAGS_GENERATION`, `ENABLE_FOLLOW_UP_GENERATION`, `ENABLE_AUTOCOMPLETE_GENERATION`) disabled by default so extra requests never queue behind your chat.
+- `OLLAMA_KEEP_ALIVE=15m` automatically frees laptop RAM after 15 minutes of inactivity, while `OLLAMA_LOAD_TIMEOUT=10m` and `AIOHTTP_CLIENT_TIMEOUT=1200` prevent premature timeouts during CPU inference.
 
 ### Hardware Notes (CPU-Only, Apple Silicon, & Optional GPU)
 - **CPU-only by default:** The stack requires no dedicated GPU and runs identically across platforms inside Docker.
@@ -109,7 +109,7 @@ You need **Docker** with **Docker Compose v2** (`docker compose`) and an interne
 
    Log out and back in (or run `newgrp docker`) for the group change to take effect.
 
-4. **Memory allocation:** Docker Engine runs containers natively on Linux without a separate VM memory cap — the container `mem_limit` caps in `docker-compose.yml` (`14g` for Ollama, `2g` for Open WebUI, `512m` for SearXNG) manage RAM directly on your 20 GB laptop.
+4. **Memory allocation:** Docker Engine runs containers natively on Linux without a separate VM memory cap — the container `mem_limit` caps in `docker-compose.yml` (`13g` for Ollama, `3g` for Open WebUI, `512m` for SearXNG) manage RAM directly on your 20 GB laptop.
 
 ---
 
@@ -270,7 +270,7 @@ docker compose exec open-webui curl -s "http://searxng:8080/search?q=kubernetes+
 ```
 
 ### CPU Performance Tip
-If you want to fine-tune CPU thread usage, check your physical CPU core count and set `OLLAMA_NUM_THREADS` in `.env` to that number, then run `docker compose up -d`:
+Ollama automatically detects your physical CPU core count. If you want to manually cap CPU threads for a model, check your physical core count and set `num_thread` in Open WebUI (**Chat Controls -> Advanced Params -> `num_thread`**) or add `PARAMETER num_thread <N>` to a Modelfile and rebuild tutors:
 
 - **macOS:** `sysctl -n hw.physicalcpu`
 - **Windows (PowerShell):** `(Get-CimInstance Win32_Processor).NumberOfCores`
@@ -301,10 +301,11 @@ docker compose exec open-webui curl -sf http://searxng:8080/healthz
 
 | Symptom | Likely Cause | First Step |
 | --- | --- | --- |
+| New chat hangs and never returns a response | CPU-incompatible Flash Attention / `q8_0` KV cache, competing background tasks (`OLLAMA_NUM_PARALLEL=1`), `AIOHTTP_CLIENT_TIMEOUT` drop, or tight `WEBUI_MEM_LIMIT` | Ensure `.env` uses CPU-safe defaults (`OLLAMA_FLASH_ATTENTION=0`, `OLLAMA_KV_CACHE_TYPE=f16`, `WEBUI_MEM_LIMIT=3g`, `ENABLE_TITLE_GENERATION=false`) and run `docker compose up -d --force-recreate` |
 | `SEARXNG_SECRET` / `WEBUI_SECRET_KEY` missing on `docker compose up` | `.env` was not initialized | Run `./scripts/setup.sh` (macOS/Linux) or `.\scripts\setup.ps1` (Windows) |
 | Model dropdown is empty after first startup | `ollama-init` is still pulling default models | Run `docker compose logs -f ollama-init` until `Initialization complete` |
 | Ollama restarts or exits with code `137` (`OOMKilled=true`) | Docker VM RAM < 12 GB or model + KV cache exceeded `OLLAMA_MEM_LIMIT` | Allocate 12–16 GB RAM to Docker/WSL 2, lower `OLLAMA_CONTEXT_LENGTH`, or use a 7B–9B model |
-| `.env` changes for Open WebUI do not apply after first boot | `ENABLE_PERSISTENT_CONFIG=true` stores settings in Open WebUI's DB | Change settings in **Admin Panel -> Settings** (or reset `local-learning-ai-open-webui-data`) |
+| Open WebUI settings reset on restart | `ENABLE_PERSISTENT_CONFIG=false` applies `.env` on startup (chats & Knowledge Bases are still preserved) | Put settings in `.env`, or set `ENABLE_PERSISTENT_CONFIG=true` in `.env` |
 | Web Search returns empty results or `403` | Web Search toggle is off, offline mode, or `settings.yml` JSON format/limiter misconfigured | Test `curl` against `http://searxng:8080/search?q=test&format=json` from `open-webui` |
 | Document upload / RAG fails | `nomic-embed-text` is missing or Ollama hit memory limits | Run `docker compose exec ollama ollama list` and verify `nomic-embed-text` is installed |
 | `port is already allocated` (`3000` or `11434`) | Host Ollama or another local app already binds that port | Update `WEBUI_PORT` or `OLLAMA_PORT` in `.env` and run `docker compose up -d` |
