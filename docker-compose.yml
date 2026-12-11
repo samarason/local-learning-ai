@@ -1,0 +1,136 @@
+services:
+  ollama:
+    image: ollama/ollama:latest
+    container_name: local-ai-ollama
+    restart: unless-stopped
+    ports:
+      # Localhost-only binding so local CLI/IDE tools can also reach Ollama safely
+      - "127.0.0.1:${OLLAMA_PORT:-11434}:11434"
+    volumes:
+      - ollama-data:/root/.ollama
+      - ./modelfiles:/modelfiles:ro
+    environment:
+      # Tuned for a 20 GB RAM, CPU-only Linux laptop
+      - OLLAMA_HOST=0.0.0.0:11434
+      - OLLAMA_MAX_LOADED_MODELS=${OLLAMA_MAX_LOADED_MODELS:-2}
+      - OLLAMA_NUM_PARALLEL=${OLLAMA_NUM_PARALLEL:-1}
+      - OLLAMA_KEEP_ALIVE=${OLLAMA_KEEP_ALIVE:-15m}
+      - OLLAMA_CONTEXT_LENGTH=${OLLAMA_CONTEXT_LENGTH:-8192}
+      - OLLAMA_FLASH_ATTENTION=1
+      - OLLAMA_KV_CACHE_TYPE=q8_0
+      - OLLAMA_NUM_THREADS=${OLLAMA_NUM_THREADS:-}
+    mem_limit: ${OLLAMA_MEM_LIMIT:-14g}
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 15s
+    networks:
+      - ai-net
+
+  ollama-init:
+    image: ollama/ollama:latest
+    container_name: local-ai-ollama-init
+    restart: "no"
+    depends_on:
+      ollama:
+        condition: service_healthy
+    volumes:
+      - ./scripts/init-models.sh:/scripts/init-models.sh:ro
+      - ./modelfiles:/modelfiles:ro
+    environment:
+      - OLLAMA_HOST=http://ollama:11434
+      - DEFAULT_MODEL=${DEFAULT_MODEL:-qwen3.5:9b}
+      - EMBEDDING_MODEL=${EMBEDDING_MODEL:-nomic-embed-text}
+      - EXTRA_MODELS=${EXTRA_MODELS:-}
+      - CREATE_CE_TUTORS=${CREATE_CE_TUTORS:-true}
+    entrypoint: ["/bin/sh", "/scripts/init-models.sh"]
+    networks:
+      - ai-net
+
+  searxng:
+    image: docker.io/searxng/searxng:latest
+    container_name: local-ai-searxng
+    restart: unless-stopped
+    # Not exposed on host by default; Open WebUI reaches it over ai-net.
+    # Uncomment below to inspect SearXNG directly in your browser on localhost:
+    # ports:
+    #   - "127.0.0.1:${SEARXNG_PORT:-8080}:8080"
+    volumes:
+      - ./config/searxng/settings.yml:/etc/searxng/settings.yml:ro
+      - searxng-cache:/var/cache/searxng
+    environment:
+      - SEARXNG_BASE_URL=http://searxng:8080/
+      - SEARXNG_SECRET=${SEARXNG_SECRET:?Run ./scripts/setup.sh or set SEARXNG_SECRET in .env}
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 15s
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETGID
+      - SETUID
+    networks:
+      - ai-net
+
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:main
+    container_name: local-ai-open-webui
+    restart: unless-stopped
+    depends_on:
+      ollama:
+        condition: service_healthy
+      searxng:
+        condition: service_healthy
+    ports:
+      # Localhost-only single-user access
+      - "127.0.0.1:${WEBUI_PORT:-3000}:8080"
+    volumes:
+      - open-webui-data:/app/backend/data
+      - ./documents:/documents:ro
+    environment:
+      - WEBUI_NAME=Local Learning AI
+      - WEBUI_AUTH=${WEBUI_AUTH:-false}
+      - WEBUI_SECRET_KEY=${WEBUI_SECRET_KEY:?Run ./scripts/setup.sh or set WEBUI_SECRET_KEY in .env}
+      - OLLAMA_BASE_URL=http://ollama:11434
+      - DEFAULT_MODELS=${DEFAULT_MODEL:-qwen3.5:9b}
+      - ENABLE_PERSISTENT_CONFIG=true
+      # Local Documents / RAG (uses Ollama embedding model to save RAM)
+      - RAG_EMBEDDING_ENGINE=ollama
+      - RAG_EMBEDDING_MODEL=${EMBEDDING_MODEL:-nomic-embed-text}
+      - CHUNK_SIZE=${RAG_CHUNK_SIZE:-1000}
+      - CHUNK_OVERLAP=${RAG_CHUNK_OVERLAP:-150}
+      - RAG_TOP_K=${RAG_TOP_K:-5}
+      # Private Web Search via SearXNG
+      - ENABLE_WEB_SEARCH=true
+      - WEB_SEARCH_ENGINE=searxng
+      - SEARXNG_QUERY_URL=http://searxng:8080/search?q=<query>&format=json
+      - WEB_SEARCH_RESULT_COUNT=${WEB_SEARCH_RESULT_COUNT:-5}
+      - WEB_SEARCH_CONCURRENT_REQUESTS=5
+      # Privacy defaults
+      - ENABLE_COMMUNITY_SHARING=false
+      - ANONYMIZED_TELEMETRY=false
+      - DO_NOT_TRACK=true
+      - SCARF_NO_ANALYTICS=true
+    mem_limit: ${WEBUI_MEM_LIMIT:-2g}
+    networks:
+      - ai-net
+
+volumes:
+  ollama-data:
+    name: local-learning-ai-ollama-data
+  open-webui-data:
+    name: local-learning-ai-open-webui-data
+  searxng-cache:
+    name: local-learning-ai-searxng-cache
+
+networks:
+  ai-net:
+    name: local-learning-ai-net
+    driver: bridge

@@ -1,0 +1,39 @@
+# SearXNG configuration for Local Learning AI (private local instance)
+# Inherits upstream defaults and overrides only what Open WebUI needs.
+use_default_settings: true
+
+general:
+  instance_name: "Local Learning AI Search"
+  enable_metrics: false
+
+server:
+  bind_address: "0.0.0.0"
+  port: 8080
+  # Overridden automatically by the SEARXNG_SECRET environment variable in .env
+  secret_key: "overridden-by-SEARXNG_SECRET-env-var"
+  # Disabled for private localhost-only container traffic (avoids needing Redis)
+  limiter: false
+  public_instance: false
+  image_proxy: false
+
+search:
+  safe_search: 1
+  autocomplete: ""
+  default_lang: "en"
+  # JSON format is required so Open WebUI can query SearXNG via its API
+  formats:
+    - html
+    - json
+
+engines:
+  # Keep strong developer & Computer Engineering documentation sources enabled
+  - name: wikipedia
+    disabled: false
+  - name: github
+    disabled: false
+  - name: stackoverflow
+    disabled: false
+  - name: arch linux wiki
+    disabled: false
+  - name: mdn
+    disabled: false

@@ -1,0 +1,73 @@
+#!/bin/sh
+set -eu
+
+DEFAULT_MODEL="${DEFAULT_MODEL:-qwen3.5:9b}"
+EMBEDDING_MODEL="${EMBEDDING_MODEL:-nomic-embed-text}"
+EXTRA_MODELS="${EXTRA_MODELS:-}"
+CREATE_CE_TUTORS="${CREATE_CE_TUTORS:-true}"
+
+model_exists() {
+  target="$1"
+  # Match either exact name or name:latest when no tag was specified
+  if ollama list | awk 'NR>1 {print $1}' | grep -Fxq "$target"; then
+    return 0
+  fi
+  case "$target" in
+    *:*) return 1 ;;
+    *) ollama list | awk 'NR>1 {print $1}' | grep -Fxq "${target}:latest" ;;
+  esac
+}
+
+ensure_model() {
+  model="$1"
+  if [ -z "$model" ]; then
+    return 0
+  fi
+  if model_exists "$model"; then
+    echo "[ollama-init] Model already installed: ${model}"
+  else
+    echo "[ollama-init] Pulling model: ${model} ..."
+    ollama pull "$model"
+    echo "[ollama-init] Finished pulling: ${model}"
+  fi
+}
+
+create_tutor_from_modelfile() {
+  tutor_name="$1"
+  modelfile_path="$2"
+
+  if [ ! -f "$modelfile_path" ]; then
+    echo "[ollama-init] Skipping ${tutor_name}: ${modelfile_path} not found."
+    return 0
+  fi
+
+  if model_exists "$tutor_name"; then
+    echo "[ollama-init] Tutor profile already exists: ${tutor_name}"
+    return 0
+  fi
+
+  tmp_file="/tmp/${tutor_name}.Modelfile"
+  # Point FROM to DEFAULT_MODEL so tutors still work if user overrides DEFAULT_MODEL in .env
+  sed "s|^FROM .*|FROM ${DEFAULT_MODEL}|" "$modelfile_path" > "$tmp_file"
+  echo "[ollama-init] Creating tutor profile: ${tutor_name} (base: ${DEFAULT_MODEL}) ..."
+  ollama create "$tutor_name" -f "$tmp_file"
+  rm -f "$tmp_file"
+}
+
+echo "[ollama-init] Connected to Ollama at ${OLLAMA_HOST:-http://ollama:11434}"
+
+ensure_model "$DEFAULT_MODEL"
+ensure_model "$EMBEDDING_MODEL"
+
+for extra in $EXTRA_MODELS; do
+  ensure_model "$extra"
+done
+
+if [ "$CREATE_CE_TUTORS" = "true" ]; then
+  create_tutor_from_modelfile "ce-python-tutor" "/modelfiles/python-tutor.Modelfile"
+  create_tutor_from_modelfile "ce-k8s-linux-tutor" "/modelfiles/k8s-linux-tutor.Modelfile"
+  create_tutor_from_modelfile "ce-powershell-tutor" "/modelfiles/powershell-tutor.Modelfile"
+fi
+
+echo "[ollama-init] Initialization complete. Installed models:"
+ollama list

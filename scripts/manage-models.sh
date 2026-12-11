@@ -1,0 +1,152 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT_DIR"
+
+require_ollama_running() {
+  if ! docker compose ps --status running --services | grep -Fxq "ollama"; then
+    echo "Error: Ollama container is not running. Start the stack first with:" >&2
+    echo "  docker compose up -d" >&2
+    exit 1
+  fi
+}
+
+print_usage() {
+  cat <<'EOF'
+Usage: ./scripts/manage-models.sh <command> [args...]
+
+Commands:
+  catalog                      Show recommended Computer Engineering models for 20 GB RAM
+  list                         List currently installed Ollama models
+  ps                           Show models currently loaded in RAM
+  install <model> [model...]   Download one or more models from the Ollama library
+  install-ce-pack              Install curated CE coding + reasoning pack (qwen2.5-coder:7b, deepseek-r1:8b)
+  remove <model>               Remove an installed model to free disk space
+  build-tutors [base_model]    Create or rebuild Python, K8s/Linux, and PowerShell tutor profiles
+
+Examples:
+  ./scripts/manage-models.sh catalog
+  ./scripts/manage-models.sh install qwen2.5-coder:7b
+  ./scripts/manage-models.sh install-ce-pack
+  ./scripts/manage-models.sh build-tutors qwen2.5-coder:7b
+  ./scripts/manage-models.sh remove deepseek-r1:8b
+EOF
+}
+
+print_catalog() {
+  cat <<'EOF'
+Curated Computer Engineering Models (sized for 20 GB RAM, CPU-only, 200 GB disk)
+================================================================================
+
+DEFAULT STACK (installed automatically):
+  qwen3.5:9b             ~6.6 GB   General CE tutor, multimodal, strong coding & reasoning
+  nomic-embed-text       ~0.3 GB   Fast local embedding model for PDF/document RAG
+
+CODING & DEVOPS (Python, Kubernetes, Linux OS, PowerShell, Bash):
+  qwen2.5-coder:7b       ~4.7 GB   Fast, accurate coding specialist (best CPU speed/quality ratio)
+  qwen2.5-coder:14b      ~9.0 GB   Stronger code generation/refactoring (slower on CPU; fits in 20 GB RAM)
+
+DEEP REASONING (Algorithms, OS internals, Networking, Debugging):
+  deepseek-r1:8b         ~4.9 GB   Step-by-step chain-of-thought reasoning for hard problems
+  deepseek-r1:14b        ~9.0 GB   Deeper reasoning model (slower on CPU)
+
+ALTERNATIVE GENERAL / RAG MODELS:
+  llama3.1:8b            ~4.9 GB   Well-rounded general tutor & technical writer
+  bge-m3                 ~1.2 GB   Multilingual / high-accuracy RAG embedding model
+
+CUSTOM SUBJECT TUTOR PROFILES (~0 extra disk space; layered via Modelfiles):
+  ce-python-tutor                  Python programming, testing, data structures
+  ce-k8s-linux-tutor               Linux OS internals, bash, containers, Kubernetes
+  ce-powershell-tutor              PowerShell 7+ & Windows PowerShell automation
+
+Install any model with:
+  ./scripts/manage-models.sh install <model-name>
+Or install the recommended coding + reasoning add-on pack:
+  ./scripts/manage-models.sh install-ce-pack
+EOF
+}
+
+build_tutors() {
+  local base_model="${1:-}"
+  if [ -z "$base_model" ] && [ -f "${ROOT_DIR}/.env" ]; then
+    base_model="$(awk -F= '/^DEFAULT_MODEL=/{print $2}' "${ROOT_DIR}/.env" | tail -n1)"
+  fi
+  base_model="${base_model:-qwen3.5:9b}"
+
+  require_ollama_running
+
+  echo "==> Ensuring base model '${base_model}' is available..."
+  docker compose exec -T ollama ollama pull "$base_model"
+
+  local pairs=(
+    "ce-python-tutor:/modelfiles/python-tutor.Modelfile"
+    "ce-k8s-linux-tutor:/modelfiles/k8s-linux-tutor.Modelfile"
+    "ce-powershell-tutor:/modelfiles/powershell-tutor.Modelfile"
+  )
+
+  for pair in "${pairs[@]}"; do
+    local name="${pair%%:*}"
+    local path="${pair#*:}"
+    echo "==> Building tutor profile '${name}' from '${base_model}'..."
+    docker compose exec -T ollama sh -c "sed 's|^FROM .*|FROM ${base_model}|' '${path}' > /tmp/${name}.Modelfile && ollama create '${name}' -f /tmp/${name}.Modelfile && rm -f /tmp/${name}.Modelfile"
+  done
+
+  echo "==> Done. Tutor profiles are now available in Open WebUI's model selector."
+}
+
+cmd="${1:-help}"
+shift || true
+
+case "$cmd" in
+  catalog)
+    print_catalog
+    ;;
+  list)
+    require_ollama_running
+    docker compose exec -T ollama ollama list
+    ;;
+  ps)
+    require_ollama_running
+    docker compose exec -T ollama ollama ps
+    ;;
+  install)
+    if [ "$#" -lt 1 ]; then
+      echo "Error: Specify at least one model name (e.g., qwen2.5-coder:7b)." >&2
+      exit 1
+    fi
+    require_ollama_running
+    for model in "$@"; do
+      echo "==> Pulling ${model}..."
+      docker compose exec -T ollama ollama pull "$model"
+    done
+    ;;
+  install-ce-pack)
+    require_ollama_running
+    for model in "qwen2.5-coder:7b" "deepseek-r1:8b"; do
+      echo "==> Pulling ${model}..."
+      docker compose exec -T ollama ollama pull "$model"
+    done
+    echo "==> Computer Engineering add-on pack installed!"
+    docker compose exec -T ollama ollama list
+    ;;
+  remove|rm)
+    if [ "$#" -ne 1 ]; then
+      echo "Error: Specify exactly one model name to remove." >&2
+      exit 1
+    fi
+    require_ollama_running
+    docker compose exec -T ollama ollama rm "$1"
+    ;;
+  build-tutors)
+    build_tutors "${1:-}"
+    ;;
+  help|-h|--help)
+    print_usage
+    ;;
+  *)
+    echo "Unknown command: $cmd" >&2
+    print_usage
+    exit 1
+    ;;
+esac
