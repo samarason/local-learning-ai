@@ -5,8 +5,8 @@ A self-hosted, privacy-first local AI learning stack built on **Docker Compose**
 ## Features
 
 - **Default Model (`qwen3.5:9b`)**: Automatically pulled on first startup and configured as the default model in Open WebUI.
-- **Computer Engineering Tutor Profiles**: Preconfigured lightweight Modelfiles (`ce-python-tutor`, `ce-k8s-linux-tutor`, `ce-powershell-tutor`) layered on `qwen3.5:9b` using virtually zero extra disk space.
-- **Easy Model Management**: Install specialized coding & reasoning models (Python, Kubernetes, Linux OS, PowerShell, Bash, algorithms) via `./scripts/manage-models.sh` (macOS / Linux), `.\scripts\manage-models.ps1` (Windows PowerShell), or directly inside Open WebUI.
+- **Computer Engineering Tutor Profiles**: Preconfigured lightweight Modelfiles (`ce-python-tutor`, `ce-k8s-linux-tutor`, `ce-powershell-tutor`, `ce-ansible-tutor`, `ce-terraform-tutor`, `ce-git-tutor`, `ce-crypto-pki-tutor`) layered on `qwen3.5:9b` using virtually zero extra disk space.
+- **Easy Model Management**: Install specialized coding & reasoning models (Python, Kubernetes, Linux OS, PowerShell, Bash, Ansible, Terraform, Git, Cryptography/PKI, algorithms) via `./scripts/manage-models.sh` (macOS / Linux), `.\scripts\manage-models.ps1` (Windows PowerShell), or directly inside Open WebUI.
 - **Private Web Search**: Self-hosted **SearXNG** container prewired into Open WebUI with JSON API enabled and developer/CE sources active (GitHub, StackOverflow, Arch Wiki, MDN, Wikipedia, etc.).
 - **Local Files & Documents (RAG)**: Upload PDFs, textbooks, lecture notes, YAML manifests, or code into Open WebUI Knowledge Bases using a lightweight local Ollama embedding model (`nomic-embed-text`).
 - **Localhost-Only Single-User Security**: Services bind only to `127.0.0.1` with no login friction (`WEBUI_AUTH=false`).
@@ -152,7 +152,7 @@ You need **Docker** with **Docker Compose v2** (`docker compose`) and an interne
 ### 2. Local Files & Documents (RAG)
 - **Course / Topic Knowledge Bases (Recommended):**
   1. Go to **Workspace -> Knowledge -> +** in Open WebUI.
-  2. Create collections such as `Linux OS`, `Kubernetes`, `Python`, or `PowerShell`.
+  2. Create collections such as `Linux OS`, `Kubernetes`, `Python`, `PowerShell`, `Ansible`, `Terraform`, `Git`, or `Cryptography & PKI`.
   3. Upload your PDFs, Markdown notes, scripts, or textbooks (you can organize local copies in `./documents/`).
   4. Type `#` in chat to attach a Knowledge Base to your question.
 - **One-Off File Chat:** Drag and drop any file directly into the chat input box (or click `+` -> Upload Files).
@@ -230,7 +230,11 @@ local-learning-ai/
 ├── modelfiles/
 │   ├── python-tutor.Modelfile      # Python Computer Engineering tutor profile
 │   ├── k8s-linux-tutor.Modelfile   # Linux OS & Kubernetes tutor profile
-│   └── powershell-tutor.Modelfile  # PowerShell & automation tutor profile
+│   ├── powershell-tutor.Modelfile  # PowerShell & automation tutor profile
+│   ├── ansible-tutor.Modelfile     # Ansible configuration management tutor profile
+│   ├── terraform-tutor.Modelfile   # Terraform / OpenTofu IaC tutor profile
+│   ├── git-tutor.Modelfile         # Git version control & workflows tutor profile
+│   └── crypto-pki-tutor.Modelfile  # Encryption, Cryptography & PKI tutor profile
 └── scripts/
     ├── setup.sh                    # First-time bootstrap script (macOS / Linux)
     ├── setup.ps1                   # First-time bootstrap script (Windows PowerShell)
