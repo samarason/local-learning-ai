@@ -16,10 +16,12 @@ services:
       - OLLAMA_NUM_PARALLEL=${OLLAMA_NUM_PARALLEL:-1}
       - OLLAMA_KEEP_ALIVE=${OLLAMA_KEEP_ALIVE:-15m}
       - OLLAMA_CONTEXT_LENGTH=${OLLAMA_CONTEXT_LENGTH:-8192}
-      - OLLAMA_FLASH_ATTENTION=1
-      - OLLAMA_KV_CACHE_TYPE=q8_0
-      - OLLAMA_NUM_THREADS=${OLLAMA_NUM_THREADS:-}
-    mem_limit: ${OLLAMA_MEM_LIMIT:-14g}
+      - OLLAMA_LOAD_TIMEOUT=${OLLAMA_LOAD_TIMEOUT:-10m}
+      # CPU-safe defaults (forcing Flash Attention + q8_0 KV cache on CPU-only Linux
+      # can hang qwen3.5 inference; GPU users can set 1 / q8_0 in .env)
+      - OLLAMA_FLASH_ATTENTION=${OLLAMA_FLASH_ATTENTION:-0}
+      - OLLAMA_KV_CACHE_TYPE=${OLLAMA_KV_CACHE_TYPE:-f16}
+    mem_limit: ${OLLAMA_MEM_LIMIT:-13g}
     healthcheck:
       test: ["CMD", "ollama", "list"]
       interval: 15s
@@ -99,8 +101,17 @@ services:
       - WEBUI_AUTH=${WEBUI_AUTH:-false}
       - WEBUI_SECRET_KEY=${WEBUI_SECRET_KEY:?Run ./scripts/setup.sh or .\scripts\setup.ps1, or set WEBUI_SECRET_KEY in .env}
       - OLLAMA_BASE_URL=http://ollama:11434
+      - ENABLE_OPENAI_API=false
       - DEFAULT_MODELS=${DEFAULT_MODEL:-qwen3.5:9b}
-      - ENABLE_PERSISTENT_CONFIG=true
+      - ENABLE_PERSISTENT_CONFIG=${ENABLE_PERSISTENT_CONFIG:-false}
+      # CPU-friendly timeouts & background task settings (prevents new-chat hangs
+      # caused by title/tag/follow-up requests queuing behind OLLAMA_NUM_PARALLEL=1)
+      - AIOHTTP_CLIENT_TIMEOUT=${AIOHTTP_CLIENT_TIMEOUT:-1200}
+      - AIOHTTP_CLIENT_TIMEOUT_MODEL_LIST=${AIOHTTP_CLIENT_TIMEOUT_MODEL_LIST:-30}
+      - ENABLE_TITLE_GENERATION=${ENABLE_TITLE_GENERATION:-false}
+      - ENABLE_TAGS_GENERATION=${ENABLE_TAGS_GENERATION:-false}
+      - ENABLE_FOLLOW_UP_GENERATION=${ENABLE_FOLLOW_UP_GENERATION:-false}
+      - ENABLE_AUTOCOMPLETE_GENERATION=${ENABLE_AUTOCOMPLETE_GENERATION:-false}
       # Local Documents / RAG (uses Ollama embedding model to save RAM)
       - RAG_EMBEDDING_ENGINE=ollama
       - RAG_EMBEDDING_MODEL=${EMBEDDING_MODEL:-nomic-embed-text}
@@ -118,7 +129,7 @@ services:
       - ANONYMIZED_TELEMETRY=false
       - DO_NOT_TRACK=true
       - SCARF_NO_ANALYTICS=true
-    mem_limit: ${WEBUI_MEM_LIMIT:-2g}
+    mem_limit: ${WEBUI_MEM_LIMIT:-3g}
     networks:
       - ai-net
 
