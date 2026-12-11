@@ -1,12 +1,12 @@
 # Local Learning AI
 
-A self-hosted, privacy-first local AI learning stack built on **Docker Compose**, **Ollama**, **Open WebUI**, and **SearXNG** — tuned for a **20 GB RAM laptop** (CPU-only by default) and running identically in Docker across **macOS**, **Windows**, and other Docker hosts.
+A self-hosted, privacy-first local AI learning stack built on **Docker Compose**, **Ollama**, **Open WebUI**, and **SearXNG** — tuned for a **20 GB RAM laptop** (CPU-only by default) and running identically in Docker across **macOS**, **Windows**, and **Linux**.
 
 ## Features
 
 - **Default Model (`qwen3.5:9b`)**: Automatically pulled on first startup and configured as the default model in Open WebUI.
 - **Computer Engineering Tutor Profiles**: Preconfigured lightweight Modelfiles (`ce-python-tutor`, `ce-k8s-linux-tutor`, `ce-powershell-tutor`) layered on `qwen3.5:9b` using virtually zero extra disk space.
-- **Easy Model Management**: Install specialized coding & reasoning models (Python, Kubernetes, Linux OS, PowerShell, Bash, algorithms) via `./scripts/manage-models.sh` (macOS / Unix shells), `.\scripts\manage-models.ps1` (Windows PowerShell), or directly inside Open WebUI.
+- **Easy Model Management**: Install specialized coding & reasoning models (Python, Kubernetes, Linux OS, PowerShell, Bash, algorithms) via `./scripts/manage-models.sh` (macOS / Linux), `.\scripts\manage-models.ps1` (Windows PowerShell), or directly inside Open WebUI.
 - **Private Web Search**: Self-hosted **SearXNG** container prewired into Open WebUI with JSON API enabled and developer/CE sources active (GitHub, StackOverflow, Arch Wiki, MDN, Wikipedia, etc.).
 - **Local Files & Documents (RAG)**: Upload PDFs, textbooks, lecture notes, YAML manifests, or code into Open WebUI Knowledge Bases using a lightweight local Ollama embedding model (`nomic-embed-text`).
 - **Localhost-Only Single-User Security**: Services bind only to `127.0.0.1` with no login friction (`WEBUI_AUTH=false`).
@@ -33,7 +33,7 @@ Memory optimizations enabled by default in `.env.example` / `docker-compose.yml`
 ### Hardware Notes (CPU-Only, Apple Silicon, & Optional GPU)
 - **CPU-only by default:** The stack requires no dedicated GPU and runs identically across platforms inside Docker.
 - **Apple Silicon Macs (M1/M2/M3/M4):** Because Docker runs containers inside a Linux VM without Metal GPU passthrough, Ollama runs on the CPU cores allocated to your Docker VM. Allocate **12–16 GB RAM** and most of your performance cores in Docker Desktop (or OrbStack) for responsive 7B–9B inference.
-- **Laptops with an NVIDIA GPU (Windows WSL 2 / Docker Engine):** If your laptop has a supported NVIDIA GPU and the NVIDIA Container Toolkit / Docker Desktop WSL 2 GPU support enabled, you can optionally pass GPUs to the `ollama` service in `docker-compose.yml` for faster inference.
+- **Laptops with an NVIDIA GPU (Windows WSL 2 / Linux):** If your laptop has a supported NVIDIA GPU and Docker Desktop WSL 2 GPU support (Windows) or the NVIDIA Container Toolkit (Linux) enabled, you can optionally pass GPUs to the `ollama` service in `docker-compose.yml` for faster inference.
 
 ---
 
@@ -91,9 +91,25 @@ You need **Docker** with **Docker Compose v2** (`docker compose`) and an interne
    Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned
    ```
 
-### Other Docker Hosts
+### Linux
 
-Install **Docker Engine** and the **Docker Compose v2 plugin** (`docker compose`), ensure the Docker daemon is running, and make sure your user can run `docker` commands.
+1. **Install Docker Engine and Docker Compose v2** using your distribution's package manager or [Docker's official repository](https://docs.docker.com/engine/install/) (for example, on Ubuntu/Debian: `docker-ce`, `docker-ce-cli`, `containerd.io`, and `docker-compose-plugin`).
+
+2. **Enable and start the Docker service:**
+
+   ```bash
+   sudo systemctl enable --now docker
+   ```
+
+3. **Allow your user to run Docker without `sudo` (optional, recommended):**
+
+   ```bash
+   sudo usermod -aG docker "$USER"
+   ```
+
+   Log out and back in (or run `newgrp docker`) for the group change to take effect.
+
+4. **Memory allocation:** Docker Engine runs containers natively on Linux without a separate VM memory cap — the container `mem_limit` caps in `docker-compose.yml` (`14g` for Ollama, `2g` for Open WebUI, `512m` for SearXNG) manage RAM directly on your 20 GB laptop.
 
 ---
 
@@ -101,7 +117,7 @@ Install **Docker Engine** and the **Docker Compose v2 plugin** (`docker compose`
 
 1. **Run the setup script** (creates `.env`, generates random secrets, checks Docker resources, and starts the stack):
 
-   **macOS / Bash:**
+   **macOS / Linux:**
    ```bash
    ./scripts/setup.sh
    ```
@@ -147,7 +163,7 @@ Install **Docker Engine** and the **Docker Compose v2 plugin** (`docker compose`
 
 Browse, install, or remove models sized for a 20 GB RAM laptop using the helper script for your platform:
 
-**macOS / Bash:**
+**macOS / Linux:**
 ```bash
 # View recommended CE models with RAM & disk sizes
 ./scripts/manage-models.sh catalog
@@ -216,10 +232,10 @@ local-learning-ai/
 │   ├── k8s-linux-tutor.Modelfile   # Linux OS & Kubernetes tutor profile
 │   └── powershell-tutor.Modelfile  # PowerShell & automation tutor profile
 └── scripts/
-    ├── setup.sh                    # First-time bootstrap script (macOS / Unix shells)
+    ├── setup.sh                    # First-time bootstrap script (macOS / Linux)
     ├── setup.ps1                   # First-time bootstrap script (Windows PowerShell)
     ├── init-models.sh              # Container entrypoint that pulls default models on startup
-    ├── manage-models.sh            # CLI helper for CE models & tutors (macOS / Unix shells)
+    ├── manage-models.sh            # CLI helper for CE models & tutors (macOS / Linux)
     └── manage-models.ps1           # CLI helper for CE models & tutors (Windows PowerShell)
 ```
 
@@ -253,3 +269,4 @@ If you want to fine-tune CPU thread usage, check your physical CPU core count an
 
 - **macOS:** `sysctl -n hw.physicalcpu`
 - **Windows (PowerShell):** `(Get-CimInstance Win32_Processor).NumberOfCores`
+- **Linux:** `lscpu | grep "Core(s) per socket"`
