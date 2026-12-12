@@ -23,7 +23,7 @@ Commands:
   install <model> [model...]   Download one or more models from the Ollama library
   install-ce-pack              Install curated CE coding + reasoning pack (qwen2.5-coder:7b, deepseek-r1:8b)
   remove <model>               Remove an installed model to free disk space
-  build-tutors [base_model]    Create or rebuild all subject tutor profiles (Python, K8s/Linux, PowerShell, Ansible, Terraform, Git, Crypto/PKI)
+  build-tutors [base_model]    Create or rebuild all subject tutor profiles (Python, Kubernetes, Linux, PowerShell, Ansible, Terraform, Git, Crypto/PKI, OpenShift, VMware, Jenkins)
 
 Examples:
   ./scripts/manage-models.sh catalog
@@ -43,7 +43,7 @@ DEFAULT STACK (installed automatically):
   qwen3.5:9b             ~6.6 GB   General CE tutor, multimodal, strong coding & reasoning
   nomic-embed-text       ~0.3 GB   Fast local embedding model for PDF/document RAG
 
-CODING & DEVOPS (Python, Kubernetes, Linux OS, PowerShell, Bash, Ansible, Terraform, Git):
+CODING & DEVOPS (Python, Kubernetes, OpenShift, Linux OS, VMware, PowerShell, Bash, Ansible, Terraform, Jenkins, Git):
   qwen2.5-coder:7b       ~4.7 GB   Fast, accurate coding specialist (best CPU speed/quality ratio)
   qwen2.5-coder:14b      ~9.0 GB   Stronger code generation/refactoring (slower on CPU; fits in 20 GB RAM)
 
@@ -57,12 +57,16 @@ ALTERNATIVE GENERAL / RAG MODELS:
 
 CUSTOM SUBJECT TUTOR PROFILES (~0 extra disk space; layered via Modelfiles):
   ce-python-tutor                  Python programming, testing, data structures
-  ce-k8s-linux-tutor               Linux OS internals, bash, containers, Kubernetes
+  ce-kubernetes-tutor              Kubernetes architecture, manifests, Helm, kubectl debugging
+  ce-linux-tutor                   Linux OS internals, systemd, networking, bash scripting
   ce-powershell-tutor              PowerShell 7+ & Windows PowerShell automation
   ce-ansible-tutor                 Ansible playbooks, roles, inventories, Vault, automation
   ce-terraform-tutor               Terraform/OpenTofu HCL, state, modules, IaC workflows
   ce-git-tutor                     Git internals, branching, rebasing, conflict recovery
   ce-crypto-pki-tutor              Encryption, cryptography essentials, X.509, TLS, PKI
+  ce-openshift-tutor               OpenShift Projects, Routes, SCCs, Operators, oc CLI
+  ce-vmware-tutor                  VMware vSphere, ESXi, vCenter, networking, storage, PowerCLI
+  ce-jenkins-tutor                 Jenkins Declarative/Scripted Pipelines, agents, CI/CD, JCasC
 
 Install any model with:
   ./scripts/manage-models.sh install <model-name>
@@ -92,12 +96,16 @@ build_tutors() {
 
   local pairs=(
     "ce-python-tutor:/modelfiles/python-tutor.Modelfile"
-    "ce-k8s-linux-tutor:/modelfiles/k8s-linux-tutor.Modelfile"
+    "ce-kubernetes-tutor:/modelfiles/kubernetes-tutor.Modelfile"
+    "ce-linux-tutor:/modelfiles/linux-tutor.Modelfile"
     "ce-powershell-tutor:/modelfiles/powershell-tutor.Modelfile"
     "ce-ansible-tutor:/modelfiles/ansible-tutor.Modelfile"
     "ce-terraform-tutor:/modelfiles/terraform-tutor.Modelfile"
     "ce-git-tutor:/modelfiles/git-tutor.Modelfile"
     "ce-crypto-pki-tutor:/modelfiles/crypto-pki-tutor.Modelfile"
+    "ce-openshift-tutor:/modelfiles/openshift-tutor.Modelfile"
+    "ce-vmware-tutor:/modelfiles/vmware-tutor.Modelfile"
+    "ce-jenkins-tutor:/modelfiles/jenkins-tutor.Modelfile"
   )
 
   for pair in "${pairs[@]}"; do
