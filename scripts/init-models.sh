@@ -1,10 +1,12 @@
 #!/bin/sh
 set -eu
 
-DEFAULT_MODEL="${DEFAULT_MODEL:-qwen3.5:9b}"
+DEFAULT_MODEL="${DEFAULT_MODEL:-qwen2.5-coder:7b}"
 EMBEDDING_MODEL="${EMBEDDING_MODEL:-nomic-embed-text}"
 EXTRA_MODELS="${EXTRA_MODELS:-}"
 CREATE_CE_TUTORS="${CREATE_CE_TUTORS:-true}"
+OLLAMA_CONTEXT_LENGTH="${OLLAMA_CONTEXT_LENGTH:-16384}"
+OLLAMA_NUM_THREAD="${OLLAMA_NUM_THREAD:-}"
 
 model_exists() {
   target="$1"
@@ -47,9 +49,15 @@ create_tutor_from_modelfile() {
   fi
 
   tmp_file="/tmp/${tutor_name}.Modelfile"
-  # Point FROM to DEFAULT_MODEL so tutors still work if user overrides DEFAULT_MODEL in .env
-  sed "s|^FROM .*|FROM ${DEFAULT_MODEL}|" "$modelfile_path" > "$tmp_file"
-  echo "[ollama-init] Creating tutor profile: ${tutor_name} (base: ${DEFAULT_MODEL}) ..."
+  # Point FROM to DEFAULT_MODEL and sync num_ctx / optional num_thread with .env
+  sed \
+    -e "s|^FROM .*|FROM ${DEFAULT_MODEL}|" \
+    -e "s|^PARAMETER num_ctx .*|PARAMETER num_ctx ${OLLAMA_CONTEXT_LENGTH}|" \
+    "$modelfile_path" > "$tmp_file"
+  if [ -n "$OLLAMA_NUM_THREAD" ]; then
+    printf '\nPARAMETER num_thread %s\n' "$OLLAMA_NUM_THREAD" >> "$tmp_file"
+  fi
+  echo "[ollama-init] Creating tutor profile: ${tutor_name} (base: ${DEFAULT_MODEL}, ctx: ${OLLAMA_CONTEXT_LENGTH}) ..."
   ollama create "$tutor_name" -f "$tmp_file"
   rm -f "$tmp_file"
 }
