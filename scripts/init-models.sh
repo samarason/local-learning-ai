@@ -73,12 +73,16 @@ done
 
 if [ "$CREATE_CE_TUTORS" = "true" ]; then
   create_tutor_from_modelfile "ce-python-tutor" "/modelfiles/python-tutor.Modelfile"
-  create_tutor_from_modelfile "ce-k8s-linux-tutor" "/modelfiles/k8s-linux-tutor.Modelfile"
+  create_tutor_from_modelfile "ce-kubernetes-tutor" "/modelfiles/kubernetes-tutor.Modelfile"
+  create_tutor_from_modelfile "ce-linux-tutor" "/modelfiles/linux-tutor.Modelfile"
   create_tutor_from_modelfile "ce-powershell-tutor" "/modelfiles/powershell-tutor.Modelfile"
   create_tutor_from_modelfile "ce-ansible-tutor" "/modelfiles/ansible-tutor.Modelfile"
   create_tutor_from_modelfile "ce-terraform-tutor" "/modelfiles/terraform-tutor.Modelfile"
   create_tutor_from_modelfile "ce-git-tutor" "/modelfiles/git-tutor.Modelfile"
   create_tutor_from_modelfile "ce-crypto-pki-tutor" "/modelfiles/crypto-pki-tutor.Modelfile"
+  create_tutor_from_modelfile "ce-openshift-tutor" "/modelfiles/openshift-tutor.Modelfile"
+  create_tutor_from_modelfile "ce-vmware-tutor" "/modelfiles/vmware-tutor.Modelfile"
+  create_tutor_from_modelfile "ce-jenkins-tutor" "/modelfiles/jenkins-tutor.Modelfile"
 fi
 
 echo "[ollama-init] Initialization complete. Installed models:"
