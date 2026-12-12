@@ -1,6 +1,7 @@
 # Environment & secrets
 .env
 .env.local
+docker-compose.override.yml
 
 # Keep local study documents private (track only documents/README.md)
 documents/*

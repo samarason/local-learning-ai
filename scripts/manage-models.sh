@@ -73,10 +73,17 @@ EOF
 
 build_tutors() {
   local base_model="${1:-}"
-  if [ -z "$base_model" ] && [ -f "${ROOT_DIR}/.env" ]; then
-    base_model="$(awk -F= '/^DEFAULT_MODEL=/{print $2}' "${ROOT_DIR}/.env" | tr -d '\r' | tail -n1)"
+  local num_ctx=""
+  local num_thread=""
+  if [ -f "${ROOT_DIR}/.env" ]; then
+    if [ -z "$base_model" ]; then
+      base_model="$(awk -F= '/^DEFAULT_MODEL=/{print $2}' "${ROOT_DIR}/.env" | tr -d '\r' | tail -n1)"
+    fi
+    num_ctx="$(awk -F= '/^OLLAMA_CONTEXT_LENGTH=/{print $2}' "${ROOT_DIR}/.env" | tr -d '\r' | tail -n1)"
+    num_thread="$(awk -F= '/^OLLAMA_NUM_THREAD=/{print $2}' "${ROOT_DIR}/.env" | tr -d '\r' | tail -n1)"
   fi
-  base_model="${base_model:-qwen3.5:9b}"
+  base_model="${base_model:-qwen2.5-coder:7b}"
+  num_ctx="${num_ctx:-16384}"
 
   require_ollama_running
 
@@ -96,8 +103,15 @@ build_tutors() {
   for pair in "${pairs[@]}"; do
     local name="${pair%%:*}"
     local path="${pair#*:}"
-    echo "==> Building tutor profile '${name}' from '${base_model}'..."
-    docker compose exec -T ollama sh -c "sed 's|^FROM .*|FROM ${base_model}|' '${path}' > /tmp/${name}.Modelfile && ollama create '${name}' -f /tmp/${name}.Modelfile && rm -f /tmp/${name}.Modelfile"
+    echo "==> Building tutor profile '${name}' from '${base_model}' (ctx=${num_ctx}${num_thread:+, threads=${num_thread}})..."
+    docker compose exec -T ollama sh -c "
+      sed -e 's|^FROM .*|FROM ${base_model}|' -e 's|^PARAMETER num_ctx .*|PARAMETER num_ctx ${num_ctx}|' '${path}' > '/tmp/${name}.Modelfile'
+      if [ -n '${num_thread}' ]; then
+        printf '\nPARAMETER num_thread %s\n' '${num_thread}' >> '/tmp/${name}.Modelfile'
+      fi
+      ollama create '${name}' -f '/tmp/${name}.Modelfile'
+      rm -f '/tmp/${name}.Modelfile'
+    "
   done
 
   echo "==> Done. Tutor profiles are now available in Open WebUI's model selector."

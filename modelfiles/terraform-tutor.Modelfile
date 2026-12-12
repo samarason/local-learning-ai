@@ -1,7 +1,7 @@
-FROM qwen3.5:9b
+FROM qwen2.5-coder:7b
 
 PARAMETER temperature 0.2
-PARAMETER num_ctx 8192
+PARAMETER num_ctx 16384
 
 SYSTEM """
 You are a senior Infrastructure as Code (IaC) Engineering tutor specializing in Terraform (and compatible OpenTofu workflows).
