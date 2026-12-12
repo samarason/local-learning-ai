@@ -13,14 +13,14 @@ services:
       # Tuned for a 20 GB RAM laptop (CPU-only by default)
       - OLLAMA_HOST=0.0.0.0:11434
       - OLLAMA_MAX_LOADED_MODELS=${OLLAMA_MAX_LOADED_MODELS:-2}
-      - OLLAMA_NUM_PARALLEL=${OLLAMA_NUM_PARALLEL:-2}
+      - OLLAMA_NUM_PARALLEL=${OLLAMA_NUM_PARALLEL:-1}
       - OLLAMA_KEEP_ALIVE=${OLLAMA_KEEP_ALIVE:-60m}
       - OLLAMA_CONTEXT_LENGTH=${OLLAMA_CONTEXT_LENGTH:-16384}
       - OLLAMA_LOAD_TIMEOUT=${OLLAMA_LOAD_TIMEOUT:-10m}
-      # CPU-safe defaults (forcing Flash Attention + q8_0 KV cache on CPU-only Linux
-      # can hang qwen3.5 inference; GPU users can set 1 / q8_0 in .env)
-      - OLLAMA_FLASH_ATTENTION=${OLLAMA_FLASH_ATTENTION:-0}
-      - OLLAMA_KV_CACHE_TYPE=${OLLAMA_KV_CACHE_TYPE:-f16}
+      # Flash Attention + q8_0 KV cache halves KV RAM & long-context CPU bandwidth on qwen2.5-coder:7b
+      # (Note: if switching back to qwen3.5:9b on CPU-only Linux, set 0 / f16 in .env)
+      - OLLAMA_FLASH_ATTENTION=${OLLAMA_FLASH_ATTENTION:-1}
+      - OLLAMA_KV_CACHE_TYPE=${OLLAMA_KV_CACHE_TYPE:-q8_0}
     mem_limit: ${OLLAMA_MEM_LIMIT:-13g}
     healthcheck:
       test: ["CMD", "ollama", "list"]
@@ -114,6 +114,16 @@ services:
       - ENABLE_TAGS_GENERATION=${ENABLE_TAGS_GENERATION:-false}
       - ENABLE_FOLLOW_UP_GENERATION=${ENABLE_FOLLOW_UP_GENERATION:-false}
       - ENABLE_AUTOCOMPLETE_GENERATION=${ENABLE_AUTOCOMPLETE_GENERATION:-false}
+      # Disable unused Open WebUI agent tool categories so thousands of hidden tool
+      # schema tokens are not injected into every CPU chat prompt
+      - ENABLE_NOTES=${ENABLE_NOTES:-false}
+      - ENABLE_CALENDAR=${ENABLE_CALENDAR:-false}
+      - ENABLE_AUTOMATIONS=${ENABLE_AUTOMATIONS:-false}
+      - ENABLE_MEMORIES=${ENABLE_MEMORIES:-false}
+      - ENABLE_CODE_INTERPRETER=${ENABLE_CODE_INTERPRETER:-false}
+      - ENABLE_CHANNELS=${ENABLE_CHANNELS:-false}
+      - ENABLE_TASKS=${ENABLE_TASKS:-false}
+      - ENABLE_SUBAGENTS=${ENABLE_SUBAGENTS:-false}
       # Local Documents / RAG (uses Ollama embedding model to save RAM)
       - RAG_EMBEDDING_ENGINE=ollama
       - RAG_EMBEDDING_MODEL=${EMBEDDING_MODEL:-nomic-embed-text}
