@@ -1,0 +1,257 @@
+{
+  "tutors": [
+    {
+      "id": "ce-python-tutor:latest",
+      "name": "Python",
+      "description": "Python 3 programming, data structures, algorithmic complexity, packaging, and pytest.",
+      "suggestion_prompts": [
+        {
+          "title": ["Data structures", "compare list, tuple, set, and dict"],
+          "content": "Compare Python's list, tuple, set, and dict in terms of time complexity (Big-O), mutability, memory overhead, and when to choose each one with short code examples."
+        },
+        {
+          "title": ["Write clean Python", "with type hints and dataclasses"],
+          "content": "Show how to refactor a raw dictionary-based Python script into clean, type-hinted code using dataclasses, pathlib, and proper error handling."
+        },
+        {
+          "title": ["Unit testing with pytest", "fixtures and parametrize"],
+          "content": "Walk me through writing unit tests with pytest, including fixtures, @pytest.mark.parametrize, and mocking external I/O, with a small runnable example."
+        },
+        {
+          "title": ["Generators vs. lists", "memory behavior and yield"],
+          "content": "Explain how Python generators and iterators work under the hood compared to list comprehensions, and give a practical exercise showing memory savings."
+        }
+      ]
+    },
+    {
+      "id": "ce-kubernetes-tutor:latest",
+      "name": "Kubernetes",
+      "description": "Kubernetes architecture, manifests, networking, storage, Helm, and kubectl debugging.",
+      "suggestion_prompts": [
+        {
+          "title": ["Debug a failing Pod", "CrashLoopBackOff & Pending checklist"],
+          "content": "Give me a systematic, read-only kubectl troubleshooting checklist for diagnosing Pods stuck in Pending, ImagePullBackOff, CrashLoopBackOff, and OOMKilled states, explaining what each flag shows."
+        },
+        {
+          "title": ["Deployment + Service", "annotated YAML walkthrough"],
+          "content": "Write a production-style Kubernetes Deployment and ClusterIP Service manifest for a web app with liveness/readiness probes and resource requests/limits, explaining why every key field is needed."
+        },
+        {
+          "title": ["Kubernetes networking", "ClusterIP, NodePort, Ingress, DNS"],
+          "content": "Explain how traffic flows from outside a cluster to a container inside a Pod, comparing ClusterIP, NodePort, LoadBalancer, Ingress, and CoreDNS."
+        },
+        {
+          "title": ["ConfigMaps, Secrets & RBAC", "secure app configuration"],
+          "content": "Explain how to inject configuration with ConfigMaps and Secrets, mount them as env vars vs. volumes, and grant a Pod least-privilege API access with ServiceAccount, Role, and RoleBinding."
+        }
+      ]
+    },
+    {
+      "id": "ce-linux-tutor:latest",
+      "name": "Linux",
+      "description": "Linux OS internals, systemd, storage, networking, troubleshooting, and bash scripting.",
+      "suggestion_prompts": [
+        {
+          "title": ["Troubleshoot slow Linux host", "CPU, RAM, disk, and I/O checks"],
+          "content": "Walk me through a read-only performance diagnostic workflow on Linux using top, vmstat, iostat, ss, and journalctl, explaining what each command flag and metric means."
+        },
+        {
+          "title": ["systemd service unit", "create, enable, and inspect logs"],
+          "content": "Show how to write a clean systemd service unit file with restart policies and hardening options, and explain the systemctl and journalctl commands to verify it."
+        },
+        {
+          "title": ["Linux networking basics", "ip, ss, DNS, and nftables"],
+          "content": "Explain how to inspect network interfaces, routing tables, open listening sockets, and DNS resolution on Linux using ip, ss, and resolvectl."
+        },
+        {
+          "title": ["Defensive Bash scripting", "set -euo pipefail and quoting"],
+          "content": "Explain best practices for defensive Bash scripting (set -euo pipefail, proper quoting, exit codes, traps, and avoiding common pipeline pitfalls) with an annotated example."
+        }
+      ]
+    },
+    {
+      "id": "ce-openshift-tutor:latest",
+      "name": "OpenShift",
+      "description": "Red Hat OpenShift Projects, Routes, SCCs, Operators, ImageStreams, and oc CLI.",
+      "suggestion_prompts": [
+        {
+          "title": ["OpenShift vs. Kubernetes", "Projects, Routes, and SCCs"],
+          "content": "Explain the main differences between Red Hat OpenShift and upstream Kubernetes—specifically Projects, Routes vs. Ingress, Security Context Constraints (SCCs), and oc vs. kubectl."
+        },
+        {
+          "title": ["Fix non-root SCC errors", "container permission denied"],
+          "content": "Why do standard Docker images often fail with 'Permission denied' under OpenShift's restricted-v2 SCC, and how do I fix the Dockerfile or manifests cleanly without relaxing SCCs?"
+        },
+        {
+          "title": ["Expose an app with Routes", "edge, passthrough, and re-encrypt"],
+          "content": "Compare OpenShift Route TLS termination modes (edge, passthrough, and re-encrypt) and show an annotated YAML manifest and oc commands to inspect a Route."
+        },
+        {
+          "title": ["Operators & oc debug", "cluster administration workflow"],
+          "content": "Explain how OpenShift Operators and OLM manage platform components, and show safe read-only oc commands (oc get co, oc adm inspect, oc debug) to troubleshoot cluster issues."
+        }
+      ]
+    },
+    {
+      "id": "ce-vmware-tutor:latest",
+      "name": "VMware",
+      "description": "VMware vSphere, ESXi, vCenter, vMotion/DRS/HA, virtual networking, storage, and PowerCLI.",
+      "suggestion_prompts": [
+        {
+          "title": ["vMotion, DRS, and HA", "how vSphere clusters stay resilient"],
+          "content": "Explain the differences between vMotion, Storage vMotion, DRS, and vSphere HA, including prerequisites and what happens during an ESXi host failure."
+        },
+        {
+          "title": ["Virtual networking", "vSS vs. vDS, VLANs, and VMkernel"],
+          "content": "Compare vSphere Standard Switches (vSS) and Distributed Switches (vDS), explaining port groups, VMkernel adapters, uplink teaming, and VLAN tagging (EST/VST/VGT)."
+        },
+        {
+          "title": ["VMware snapshots", "how delta disks work & risks"],
+          "content": "Explain how VMware VM snapshots work under the hood (VMDK delta files), why snapshots are not backups, and what to check before consolidating a large snapshot."
+        },
+        {
+          "title": ["esxtop performance tuning", "CPU Ready, Co-Stop, and storage"],
+          "content": "Walk me through the most important esxtop metrics to diagnose VM performance bottlenecks—CPU Ready (%RDY), Co-Stop (%CSTP), memory ballooning/swapping, and DAVG/KAVG storage latency."
+        }
+      ]
+    },
+    {
+      "id": "ce-jenkins-tutor:latest",
+      "name": "Jenkins",
+      "description": "Jenkins Declarative/Scripted Pipelines, agents, Shared Libraries, credentials, and JCasC.",
+      "suggestion_prompts": [
+        {
+          "title": ["Declarative Jenkinsfile", "build, test, and deploy template"],
+          "content": "Write a clean Declarative Pipeline Jenkinsfile with stages for checkout, build, unit tests, container scan, and conditional deploy, explaining every directive and post block."
+        },
+        {
+          "title": ["Manage secrets safely", "withCredentials & shell escaping"],
+          "content": "Show how to use Jenkins Credentials Store and withCredentials safely in a Jenkinsfile, and explain why double-quoted Groovy string interpolation inside sh steps can leak secrets."
+        },
+        {
+          "title": ["Dynamic build agents", "Docker and Kubernetes pods"],
+          "content": "Explain how Jenkins controller/agent architecture works and show how to run isolated build stages using Docker or Kubernetes pod agents instead of running builds on the controller."
+        },
+        {
+          "title": ["Shared Libraries & debugging", "reusable stages and CPS pitfalls"],
+          "content": "Explain how to structure a Jenkins Shared Library (vars/ and src/), debug NotSerializableException CPS issues, and validate a Jenkinsfile before committing."
+        }
+      ]
+    },
+    {
+      "id": "ce-ansible-tutor:latest",
+      "name": "Ansible",
+      "description": "Ansible inventories, playbooks, roles, Jinja2 templates, Vault, and idempotent automation.",
+      "suggestion_prompts": [
+        {
+          "title": ["Idempotent playbook", "install and configure Nginx"],
+          "content": "Write an idempotent Ansible playbook using FQCNs, handlers, and a Jinja2 template to install and configure Nginx, and show how to dry-run it safely with --syntax-check, --check, and --diff."
+        },
+        {
+          "title": ["Variable precedence", "group_vars, host_vars, and defaults"],
+          "content": "Explain Ansible variable organization and precedence (role defaults, group_vars, host_vars, playbook vars, extra-vars) with a practical pattern for managing dev vs. prod environments."
+        },
+        {
+          "title": ["Structure an Ansible Role", "reusable tasks, handlers, defaults"],
+          "content": "Walk me through the standard directory layout of an Ansible Role, when to use roles vs. collections, and how to test roles cleanly."
+        },
+        {
+          "title": ["Protect secrets with Vault", "encrypt vars and pass vault password"],
+          "content": "Show how to encrypt sensitive variables with ansible-vault (encrypt_string vs. encrypted var files) and use them safely in playbooks without committing plaintext secrets."
+        }
+      ]
+    },
+    {
+      "id": "ce-terraform-tutor:latest",
+      "name": "Terraform",
+      "description": "Terraform/OpenTofu HCL, state management, remote backends, modules, and safe plans.",
+      "suggestion_prompts": [
+        {
+          "title": ["Safe Terraform workflow", "init, fmt, validate, plan, apply"],
+          "content": "Walk through the safe Terraform workflow (init -> fmt -> validate -> plan -> apply) and explain how to read plan diffs (+ create, ~ update in-place, -/+ destroy and replace)."
+        },
+        {
+          "title": ["Remote state & locking", "preventing state corruption"],
+          "content": "Explain how terraform.tfstate works, why remote backends and state locking matter, how drift happens, and how to inspect state safely with read-only commands."
+        },
+        {
+          "title": ["count vs. for_each", "avoiding accidental replacements"],
+          "content": "Compare count and for_each meta-arguments in Terraform HCL, showing why removing an item from a list with count can trigger unintended resource recreation."
+        },
+        {
+          "title": ["Refactor with moved/import", "reusable modules without downtime"],
+          "content": "Explain how to extract resources into a reusable Terraform module and use moved and import blocks to refactor state safely without destroying existing infrastructure."
+        }
+      ]
+    },
+    {
+      "id": "ce-powershell-tutor:latest",
+      "name": "PowerShell",
+      "description": "PowerShell 7+ and Windows PowerShell object pipeline, cmdlets, scripting, and automation.",
+      "suggestion_prompts": [
+        {
+          "title": ["Object pipeline mastery", "Select, Where, Sort, Group-Object"],
+          "content": "Explain how the PowerShell object pipeline differs from Unix text pipes, with practical examples using Get-Member, Where-Object, Select-Object, and Format-Table vs. Export-Csv."
+        },
+        {
+          "title": ["Robust script template", "CmdletBinding, Param, and -WhatIf"],
+          "content": "Show how to write a production-ready PowerShell function using [CmdletBinding(SupportsShouldProcess)], typed Param() blocks, try/catch with -ErrorAction Stop, and -WhatIf support."
+        },
+        {
+          "title": ["PS 7+ vs. Windows PS 5.1", "key compatibility differences"],
+          "content": "Summarize the key differences between cross-platform PowerShell 7+ (pwsh) and Windows PowerShell 5.1, including modules, encoding defaults, parallel Foreach-Object, and remoting."
+        },
+        {
+          "title": ["Parse JSON, CSV, and APIs", "Invoke-RestMethod walkthrough"],
+          "content": "Walk through querying a JSON REST API with Invoke-RestMethod, filtering nested objects, and exporting a clean report to CSV in PowerShell."
+        }
+      ]
+    },
+    {
+      "id": "ce-git-tutor:latest",
+      "name": "Git",
+      "description": "Git object model, branching, merging, interactive rebasing, and reflog recovery.",
+      "suggestion_prompts": [
+        {
+          "title": ["Git mental model", "blobs, trees, commits, and HEAD"],
+          "content": "Explain Git's internal object model (working tree, index/staging area, commits, branches as pointers, and HEAD) so commands like reset, checkout/switch, and revert make intuitive sense."
+        },
+        {
+          "title": ["Merge vs. Rebase", "when to use each safely"],
+          "content": "Compare fast-forward merge, 3-way merge, and git rebase (including interactive rebase to squash commits), and explain why you should avoid rebasing shared branches."
+        },
+        {
+          "title": ["Resolve merge conflicts", "step-by-step recovery guide"],
+          "content": "Walk me through diagnosing and resolving a Git merge conflict safely, explaining conflict markers (<<<<<<<, =======, >>>>>>>) and how to abort if needed."
+        },
+        {
+          "title": ["Undo mistakes with reflog", "recover lost commits safely"],
+          "content": "Compare git restore, git revert, and git reset (--soft, --mixed, --hard), and show how git reflog can rescue commits after an accidental reset."
+        }
+      ]
+    },
+    {
+      "id": "ce-crypto-pki-tutor:latest",
+      "name": "Cryptography & PKI",
+      "description": "Symmetric/asymmetric crypto, hashing, X.509 certificates, TLS 1.3, mTLS, and OpenSSL.",
+      "suggestion_prompts": [
+        {
+          "title": ["TLS 1.3 handshake", "certificates, ECDHE, and AEAD"],
+          "content": "Walk step-by-step through a TLS 1.3 handshake (and how mTLS adds client authentication), explaining the roles of X.509 certificates, ECDHE key exchange, and AES-GCM/ChaCha20-Poly1305."
+        },
+        {
+          "title": ["X.509 & chains of trust", "Root CA, Intermediate CA, SANs"],
+          "content": "Explain how PKI certificate chains work (Root CA -> Intermediate CA -> Leaf cert), why SANs replaced CN, and how certificate revocation works (CRL, OCSP, OCSP stapling)."
+        },
+        {
+          "title": ["Inspect certs with OpenSSL", "x509 and s_client commands"],
+          "content": "Show useful read-only openssl commands (openssl x509, openssl s_client, openssl verify) to inspect a server's certificate chain, expiry dates, and SANs, explaining every flag."
+        },
+        {
+          "title": ["Encoding vs. Hashing vs. Crypto", "Base64, SHA-256, Argon2, AES-GCM"],
+          "content": "Clarify the differences between encoding (Base64/PEM), cryptographic hashing (SHA-256), password KDFs (Argon2id/scrypt), HMAC, and authenticated encryption (AES-GCM)."
+        }
+      ]
+    }
+  ]
+}

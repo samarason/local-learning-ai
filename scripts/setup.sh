@@ -124,6 +124,11 @@ fi
 echo "==> Starting Local Learning AI stack (Ollama, SearXNG, Open WebUI)..."
 docker compose up -d
 
+echo "==> Syncing learning-module sidebar buttons & example questions into Open WebUI..."
+if ! docker compose exec -T open-webui python3 /scripts/sync-webui-tutors.py --wait 60; then
+  echo "Warning: Could not sync Open WebUI tutor presets yet. Run './scripts/manage-models.sh sync-ui' once Open WebUI finishes starting." >&2
+fi
+
 WEBUI_PORT="$(awk -F= '/^WEBUI_PORT=/{print $2}' "$ENV_FILE" | tr -d '\r' | tail -n1)"
 WEBUI_PORT="${WEBUI_PORT:-3000}"
 OLLAMA_PORT="$(awk -F= '/^OLLAMA_PORT=/{print $2}' "$ENV_FILE" | tr -d '\r' | tail -n1)"

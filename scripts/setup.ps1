@@ -141,6 +141,12 @@ Tip: Launch Docker Desktop and wait until the Docker engine is ready, then re-ru
         exit $LASTEXITCODE
     }
 
+    Write-Host "==> Syncing learning-module sidebar buttons & example questions into Open WebUI..."
+    & docker compose exec -T open-webui python3 /scripts/sync-webui-tutors.py --wait 60
+    if ($LASTEXITCODE -ne 0) {
+        Write-Warning "Could not sync Open WebUI tutor presets yet. Run '.\scripts\manage-models.ps1 sync-ui' once Open WebUI finishes starting."
+    }
+
     $webUiPort = Get-EnvValue -Key "WEBUI_PORT" -Path $EnvFile -Default "3000"
     $ollamaPort = Get-EnvValue -Key "OLLAMA_PORT" -Path $EnvFile -Default "11434"
 

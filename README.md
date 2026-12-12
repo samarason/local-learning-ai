@@ -5,7 +5,7 @@ A self-hosted, privacy-first local AI learning stack built on **Docker Compose**
 ## Features
 
 - **Default Model (`qwen3.5:9b`)**: Automatically pulled on first startup and configured as the default model in Open WebUI.
-- **Computer Engineering Tutor Profiles**: Preconfigured lightweight Modelfiles (`ce-python-tutor`, `ce-kubernetes-tutor`, `ce-linux-tutor`, `ce-powershell-tutor`, `ce-ansible-tutor`, `ce-terraform-tutor`, `ce-git-tutor`, `ce-crypto-pki-tutor`, `ce-openshift-tutor`, `ce-vmware-tutor`, `ce-jenkins-tutor`) layered on `qwen3.5:9b` using virtually zero extra disk space.
+- **Computer Engineering Tutor Profiles**: Preconfigured lightweight Modelfiles (`ce-python-tutor`, `ce-kubernetes-tutor`, `ce-linux-tutor`, `ce-powershell-tutor`, `ce-ansible-tutor`, `ce-terraform-tutor`, `ce-git-tutor`, `ce-crypto-pki-tutor`, `ce-openshift-tutor`, `ce-vmware-tutor`, `ce-jenkins-tutor`) layered on `qwen3.5:9b` using virtually zero extra disk space, pinned as clickable module buttons in the Open WebUI sidebar with per-module example question cards.
 - **Easy Model Management**: Install specialized coding & reasoning models (Python, Kubernetes, OpenShift, Linux OS, VMware, PowerShell, Bash, Ansible, Terraform, Jenkins, Git, Cryptography/PKI, algorithms) via `./scripts/manage-models.sh` (macOS / Linux), `.\scripts\manage-models.ps1` (Windows PowerShell), or directly inside Open WebUI.
 - **Private Web Search**: Self-hosted **SearXNG** container prewired into Open WebUI with JSON API enabled and developer/CE sources active (GitHub, StackOverflow, Arch Wiki, MDN, Wikipedia, etc.).
 - **Local Files & Documents (RAG)**: Upload PDFs, textbooks, lecture notes, YAML manifests, or code into Open WebUI Knowledge Bases using a lightweight local Ollama embedding model (`nomic-embed-text`).
@@ -176,8 +176,11 @@ Browse, install, or remove models sized for a 20 GB RAM laptop using the helper 
 ./scripts/manage-models.sh install deepseek-r1:8b
 ./scripts/manage-models.sh install qwen2.5-coder:14b
 
-# Rebuild subject tutors on top of a different base model (e.g., qwen2.5-coder:7b)
+# Rebuild subject tutors on top of a different base model (also syncs Open WebUI buttons & example prompts)
 ./scripts/manage-models.sh build-tutors qwen2.5-coder:7b
+
+# Sync learning-module names & clickable example questions into Open WebUI (after editing config/open-webui/tutor-presets.json)
+./scripts/manage-models.sh sync-ui
 
 # Check installed models / currently loaded models in RAM
 ./scripts/manage-models.sh list
@@ -200,8 +203,11 @@ Browse, install, or remove models sized for a 20 GB RAM laptop using the helper 
 .\scripts\manage-models.ps1 install deepseek-r1:8b
 .\scripts\manage-models.ps1 install qwen2.5-coder:14b
 
-# Rebuild subject tutors on top of a different base model (e.g., qwen2.5-coder:7b)
+# Rebuild subject tutors on top of a different base model (also syncs Open WebUI buttons & example prompts)
 .\scripts\manage-models.ps1 build-tutors qwen2.5-coder:7b
+
+# Sync learning-module names & clickable example questions into Open WebUI (after editing config/open-webui/tutor-presets.json)
+.\scripts\manage-models.ps1 sync-ui
 
 # Check installed models / currently loaded models in RAM
 .\scripts\manage-models.ps1 list
@@ -224,6 +230,8 @@ local-learning-ai/
 ├── .gitattributes                  # Enforces LF line endings for container-mounted scripts/configs
 ├── TROUBLESHOOTING.md              # Step-by-step troubleshooting, debugging, and reset guide
 ├── config/
+│   ├── open-webui/
+│   │   └── tutor-presets.json      # Learning-module display names & clickable example questions
 │   └── searxng/
 │       └── settings.yml            # Private SearXNG config (JSON API enabled, limiter off)
 ├── documents/
@@ -244,6 +252,7 @@ local-learning-ai/
     ├── setup.sh                    # First-time bootstrap script (macOS / Linux)
     ├── setup.ps1                   # First-time bootstrap script (Windows PowerShell)
     ├── init-models.sh              # Container entrypoint that pulls default models on startup
+    ├── sync-webui-tutors.py        # Syncs tutor names & example prompt cards into Open WebUI
     ├── manage-models.sh            # CLI helper for CE models & tutors (macOS / Linux)
     └── manage-models.ps1           # CLI helper for CE models & tutors (Windows PowerShell)
 ```

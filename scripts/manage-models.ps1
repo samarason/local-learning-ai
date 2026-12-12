@@ -34,12 +34,14 @@ Commands:
   install-ce-pack              Install curated CE coding + reasoning pack (qwen2.5-coder:7b, deepseek-r1:8b)
   remove <model>               Remove an installed model to free disk space
   build-tutors [base_model]    Create or rebuild all subject tutor profiles (Python, Kubernetes, Linux, PowerShell, Ansible, Terraform, Git, Crypto/PKI, OpenShift, VMware, Jenkins)
+  sync-ui                      Sync learning-module names & clickable example questions into Open WebUI
 
 Examples:
   .\scripts\manage-models.ps1 catalog
   .\scripts\manage-models.ps1 install qwen2.5-coder:7b
   .\scripts\manage-models.ps1 install-ce-pack
   .\scripts\manage-models.ps1 build-tutors qwen2.5-coder:7b
+  .\scripts\manage-models.ps1 sync-ui
   .\scripts\manage-models.ps1 remove deepseek-r1:8b
 '@ | Write-Host
 }
@@ -145,6 +147,24 @@ function Invoke-BuildTutors {
     }
 
     Write-Host "==> Done. Tutor profiles are now available in Open WebUI's model selector."
+    $runningServices = @(& docker compose ps --status running --services 2>$null)
+    if ($LASTEXITCODE -eq 0 -and ($runningServices -contains "open-webui")) {
+        Invoke-SyncWebUiTutors
+    }
+}
+
+function Invoke-SyncWebUiTutors {
+    $runningServices = @(& docker compose ps --status running --services 2>$null)
+    if ($LASTEXITCODE -ne 0 -or -not ($runningServices -contains "open-webui")) {
+        Write-Error @"
+Open WebUI container is not running. Start the stack first with:
+  docker compose up -d
+"@
+        exit 1
+    }
+    Write-Host "==> Syncing learning-module button names and example questions into Open WebUI..."
+    & docker compose exec -T open-webui python3 /scripts/sync-webui-tutors.py
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }
 
 Push-Location $RootDir
@@ -198,6 +218,9 @@ try {
         "build-tutors" {
             $base = if ($null -ne $Rest -and $Rest.Count -ge 1) { $Rest[0] } else { "" }
             Invoke-BuildTutors -BaseModel $base
+        }
+        "sync-ui" {
+            Invoke-SyncWebUiTutors
         }
         { $_ -eq "help" -or $_ -eq "-h" -or $_ -eq "--help" } {
             Show-Usage

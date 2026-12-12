@@ -98,6 +98,8 @@ services:
     volumes:
       - open-webui-data:/app/backend/data
       - ./documents:/documents:ro
+      - ./config/open-webui:/config/open-webui:ro
+      - ./scripts/sync-webui-tutors.py:/scripts/sync-webui-tutors.py:ro
     environment:
       - WEBUI_NAME=Local Learning AI
       - WEBUI_AUTH=${WEBUI_AUTH:-false}
@@ -105,6 +107,8 @@ services:
       - OLLAMA_BASE_URL=http://ollama:11434
       - ENABLE_OPENAI_API=false
       - DEFAULT_MODELS=${DEFAULT_MODEL:-qwen2.5-coder:7b}
+      - DEFAULT_PINNED_MODELS=${DEFAULT_PINNED_MODELS:-ce-python-tutor:latest,ce-kubernetes-tutor:latest,ce-linux-tutor:latest,ce-openshift-tutor:latest,ce-vmware-tutor:latest,ce-jenkins-tutor:latest,ce-ansible-tutor:latest,ce-terraform-tutor:latest,ce-powershell-tutor:latest,ce-git-tutor:latest,ce-crypto-pki-tutor:latest}
+      - OLLAMA_NUM_THREAD=${OLLAMA_NUM_THREAD:-}
       - ENABLE_PERSISTENT_CONFIG=${ENABLE_PERSISTENT_CONFIG:-false}
       # CPU-friendly timeouts & background task settings (prevents new-chat hangs
       # caused by title/tag/follow-up requests queuing behind chat generation)

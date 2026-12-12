@@ -24,12 +24,14 @@ Commands:
   install-ce-pack              Install curated CE coding + reasoning pack (qwen2.5-coder:7b, deepseek-r1:8b)
   remove <model>               Remove an installed model to free disk space
   build-tutors [base_model]    Create or rebuild all subject tutor profiles (Python, Kubernetes, Linux, PowerShell, Ansible, Terraform, Git, Crypto/PKI, OpenShift, VMware, Jenkins)
+  sync-ui                      Sync learning-module names & clickable example questions into Open WebUI
 
 Examples:
   ./scripts/manage-models.sh catalog
   ./scripts/manage-models.sh install qwen2.5-coder:7b
   ./scripts/manage-models.sh install-ce-pack
   ./scripts/manage-models.sh build-tutors qwen2.5-coder:7b
+  ./scripts/manage-models.sh sync-ui
   ./scripts/manage-models.sh remove deepseek-r1:8b
 EOF
 }
@@ -123,6 +125,19 @@ build_tutors() {
   done
 
   echo "==> Done. Tutor profiles are now available in Open WebUI's model selector."
+  if docker compose ps --status running --services | grep -Fxq "open-webui"; then
+    sync_webui_tutors
+  fi
+}
+
+sync_webui_tutors() {
+  if ! docker compose ps --status running --services | grep -Fxq "open-webui"; then
+    echo "Error: Open WebUI container is not running. Start the stack first with:" >&2
+    echo "  docker compose up -d" >&2
+    exit 1
+  fi
+  echo "==> Syncing learning-module button names and example questions into Open WebUI..."
+  docker compose exec -T open-webui python3 /scripts/sync-webui-tutors.py
 }
 
 cmd="${1:-help}"
@@ -170,6 +185,9 @@ case "$cmd" in
     ;;
   build-tutors)
     build_tutors "${1:-}"
+    ;;
+  sync-ui)
+    sync_webui_tutors
     ;;
   help|-h|--help)
     print_usage
