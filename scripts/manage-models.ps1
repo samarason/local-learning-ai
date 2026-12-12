@@ -84,21 +84,30 @@ Or install the recommended coding + reasoning add-on pack:
 function Invoke-BuildTutors {
     param([string]$BaseModel)
 
-    if ([string]::IsNullOrWhiteSpace($BaseModel)) {
-        $envFile = Join-Path $RootDir ".env"
-        if (Test-Path $envFile) {
-            foreach ($line in [System.IO.File]::ReadAllLines($envFile)) {
-                if ($line.StartsWith("DEFAULT_MODEL=")) {
-                    $candidate = $line.Substring("DEFAULT_MODEL=".Length).Trim()
-                    if (-not [string]::IsNullOrWhiteSpace($candidate)) {
-                        $BaseModel = $candidate
-                    }
+    $NumCtx = ""
+    $NumThread = ""
+    $envFile = Join-Path $RootDir ".env"
+    if (Test-Path $envFile) {
+        foreach ($line in [System.IO.File]::ReadAllLines($envFile)) {
+            if ([string]::IsNullOrWhiteSpace($BaseModel) -and $line.StartsWith("DEFAULT_MODEL=")) {
+                $candidate = $line.Substring("DEFAULT_MODEL=".Length).Trim()
+                if (-not [string]::IsNullOrWhiteSpace($candidate)) {
+                    $BaseModel = $candidate
                 }
+            }
+            elseif ($line.StartsWith("OLLAMA_CONTEXT_LENGTH=")) {
+                $NumCtx = $line.Substring("OLLAMA_CONTEXT_LENGTH=".Length).Trim()
+            }
+            elseif ($line.StartsWith("OLLAMA_NUM_THREAD=")) {
+                $NumThread = $line.Substring("OLLAMA_NUM_THREAD=".Length).Trim()
             }
         }
     }
     if ([string]::IsNullOrWhiteSpace($BaseModel)) {
-        $BaseModel = "qwen3.5:9b"
+        $BaseModel = "qwen2.5-coder:7b"
+    }
+    if ([string]::IsNullOrWhiteSpace($NumCtx)) {
+        $NumCtx = "16384"
     }
 
     Assert-OllamaRunning
@@ -120,8 +129,9 @@ function Invoke-BuildTutors {
     foreach ($tutor in $tutors) {
         $name = $tutor.Name
         $path = $tutor.Path
-        Write-Host "==> Building tutor profile '$name' from '$BaseModel'..."
-        $cmd = "sed 's|^FROM .*|FROM $BaseModel|' '$path' > /tmp/$name.Modelfile && ollama create '$name' -f /tmp/$name.Modelfile && rm -f /tmp/$name.Modelfile"
+        Write-Host "==> Building tutor profile '$name' from '$BaseModel' (ctx=$NumCtx)..."
+        $threadLine = if (-not [string]::IsNullOrWhiteSpace($NumThread)) { " && printf '\nPARAMETER num_thread $NumThread\n' >> '/tmp/$name.Modelfile'" } else { "" }
+        $cmd = "sed -e 's|^FROM .*|FROM $BaseModel|' -e 's|^PARAMETER num_ctx .*|PARAMETER num_ctx $NumCtx|' '$path' > '/tmp/$name.Modelfile'$threadLine && ollama create '$name' -f '/tmp/$name.Modelfile' && rm -f '/tmp/$name.Modelfile'"
         & docker compose exec -T ollama sh -c $cmd
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     }
